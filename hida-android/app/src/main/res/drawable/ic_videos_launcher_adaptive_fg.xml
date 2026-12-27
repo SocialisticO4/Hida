@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Disguise icon "YouTube" (videos): monochrome (themed icon) layer only.
+  The colour layer is ic_videos_launcher_adaptive_color.
+  Glyph: Simple Icons "youtube" (github.com/simple-icons/simple-icons, CC0 1.0 Universal).
+  The mark belongs to its owner; see BRAND-ICON-SOURCES.md.
+  Its 24 x 24 grid is scaled by 2 into a 48 dp box centred on the 108 dp adaptive-icon canvas,
+  inside the 66 dp safe zone. One colour only, so the same drawable serves as the <monochrome>
+  layer: Android 13+ themed icons use only its shape and tint it themselves.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2"
+        android:scaleY="2"
+        android:translateX="30"
+        android:translateY="30">
+        <path
+            android:fillColor="#FF0000"
+            android:pathData="M23.498 6.186 a3.016 3.016 0 0 0 -2.122 -2.136 C19.505 3.545 12 3.545 12 3.545 s-7.505 0 -9.377 .505 A3.017 3.017 0 0 0 .502 6.186 C0 8.07 0 12 0 12 s0 3.93 .502 5.814 a3.016 3.016 0 0 0 2.122 2.136 c1.871 .505 9.376 .505 9.376 .505 s7.505 0 9.377 -.505 a3.015 3.015 0 0 0 2.122 -2.136 C24 15.93 24 12 24 12 s0 -3.93 -.502 -5.814 z M9.545 15.568 V8.432 L15.818 12 l-6.273 3.568 z"/>
+    </group>
+</vector>

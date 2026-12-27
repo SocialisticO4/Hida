@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Disguise icon "Gmail" (mail): monochrome (themed icon) layer only.
+  The colour layer is ic_mail_launcher_adaptive_color.
+  Glyph: Simple Icons "gmail" (github.com/simple-icons/simple-icons, CC0 1.0 Universal).
+  The mark belongs to its owner; see BRAND-ICON-SOURCES.md.
+  Its 24 x 24 grid is scaled by 2 into a 48 dp box centred on the 108 dp adaptive-icon canvas,
+  inside the 66 dp safe zone. One colour only, so the same drawable serves as the <monochrome>
+  layer: Android 13+ themed icons use only its shape and tint it themselves.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2"
+        android:scaleY="2"
+        android:translateX="30"
+        android:translateY="30">
+        <path
+            android:fillColor="#EA4335"
+            android:pathData="M24 5.457 v13.909 c0 .904 -.732 1.636 -1.636 1.636 h-3.819 V11.73 L12 16.64 l-6.545 -4.91 v9.273 H1.636 A1.636 1.636 0 0 1 0 19.366 V5.457 c0 -2.023 2.309 -3.178 3.927 -1.964 L5.455 4.64 L12 9.548 l6.545 -4.91 l1.528 -1.145 C21.69 2.28 24 3.434 24 5.457 z"/>
+    </group>
+</vector>

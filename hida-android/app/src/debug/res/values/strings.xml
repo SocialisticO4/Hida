@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The debug twin shows its own name so it is never mistaken for the real app. -->
+  <string name="app_name">Hida debug</string>
+</resources>

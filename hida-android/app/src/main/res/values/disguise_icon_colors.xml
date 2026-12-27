@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!--
+    Tile colours of the disguise icons (mipmap-anydpi-v26/ic_disguise_*.xml). Launcher icons do
+    not change with dark mode, so there is no values-night copy.
+
+    Two calculator variants are Hida's own designs: Material You tonal (light lavender, dark
+    glyph) and "Calc" (dark, orange glyph). Every other disguise copies a real app's icon
+    (BRAND-ICON-SOURCES.md) and its tile is that icon's own background,
+    white for all of these. The generic colours they had before are in
+    BRAND-ICON-SOURCES.md.
+  -->
+  <color name="disguise_calculator_material_background">#EADDFF</color>  <!-- Calculator -->
+  <color name="disguise_calculator_ios_background">#212121</color>  <!-- Calc -->
+  <color name="disguise_calculator_background">#FFFFFF</color>  <!-- Calculator -->
+  <color name="disguise_weather_background">#FFFFFF</color>  <!-- Weather -->
+  <color name="disguise_clock_background">#FFFFFF</color>  <!-- Clock -->
+  <color name="disguise_calendar_background">#FFFFFF</color>  <!-- Calendar -->
+  <color name="disguise_camera_background">#FFFFFF</color>  <!-- Camera -->
+  <color name="disguise_maps_background">#FFFFFF</color>  <!-- Maps -->
+  <color name="disguise_phone_background">#FFFFFF</color>  <!-- Phone -->
+  <color name="disguise_contacts_background">#FFFFFF</color>  <!-- Contacts -->
+  <color name="disguise_messages_background">#FFFFFF</color>  <!-- Messages -->
+  <color name="disguise_files_background">#FFFFFF</color>  <!-- Files -->
+  <color name="disguise_photos_background">#FFFFFF</color>  <!-- Photos -->
+  <color name="disguise_settings_background">#FFFFFF</color>  <!-- Settings -->
+
+  <!--
+    Tile colours of the 14 brand-named disguises. Each is the background colour of the brand's own icon, sampled from its Google Play
+    listing icon in December 2026 (BRAND-ICON-SOURCES.md), so the colour layer
+    (ic_*_launcher_adaptive_color) blends into the tile.
+  -->
+  <color name="disguise_notes_background">#FFFFFF</color>  <!-- Keep Notes -->
+  <color name="disguise_music_background">#FFFFFF</color>  <!-- YT Music -->
+  <color name="disguise_mail_background">#FFFFFF</color>  <!-- Gmail -->
+  <color name="disguise_browser_background">#FFFFFF</color>  <!-- Chrome -->
+  <color name="disguise_playstore_background">#FFFFFF</color>  <!-- Play Store -->
+  <color name="disguise_drive_background">#FFFFFF</color>  <!-- Drive -->
+  <color name="disguise_wallet_background">#FFFFFF</color>  <!-- Google Pay -->
+  <color name="disguise_banking_background">#0E319F</color>  <!-- PayPal -->
+  <color name="disguise_shopping_background">#E1BB7B</color>  <!-- Amazon -->
+  <color name="disguise_videos_background">#FFFFFF</color>  <!-- YouTube -->
+  <color name="disguise_chat_background">#25D366</color>  <!-- WhatsApp -->
+  <color name="disguise_news_background">#FFFFFF</color>  <!-- Google News -->
+  <color name="disguise_fitness_background">#FFFFFF</color>  <!-- Google Fit -->
+  <color name="disguise_translate_background">#FFFFFF</color>  <!-- Google Translate -->
+</resources>

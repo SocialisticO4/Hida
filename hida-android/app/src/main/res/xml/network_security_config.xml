@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hida goes online for one thing, the calculator's currency rates (calculator/convert/Rates.kt).
+     Only the two addresses that serve them have any certificate authority to vouch for them, so an
+     HTTPS connection to anywhere else, from Hida's code or a library's, fails; plain HTTP is off. -->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="false">
+    <trust-anchors/>
+  </base-config>
+  <domain-config cleartextTrafficPermitted="false">
+    <domain includeSubdomains="false">cdn.jsdelivr.net</domain>
+    <domain includeSubdomains="false">latest.currency-api.pages.dev</domain>
+    <trust-anchors>
+      <certificates src="system"/>
+    </trust-anchors>
+  </domain-config>
+</network-security-config>

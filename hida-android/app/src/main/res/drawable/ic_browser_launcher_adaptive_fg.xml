@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Disguise icon "Chrome" (browser): monochrome (themed icon) layer only.
+  The colour layer is ic_browser_launcher_adaptive_color.
+  Glyph: Simple Icons "googlechrome" (github.com/simple-icons/simple-icons, CC0 1.0 Universal).
+  The mark belongs to its owner; see BRAND-ICON-SOURCES.md.
+  Its 24 x 24 grid is scaled by 2 into a 48 dp box centred on the 108 dp adaptive-icon canvas,
+  inside the 66 dp safe zone. One colour only, so the same drawable serves as the <monochrome>
+  layer: Android 13+ themed icons use only its shape and tint it themselves.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2"
+        android:scaleY="2"
+        android:translateX="30"
+        android:translateY="30">
+        <path
+            android:fillColor="#4285F4"
+            android:pathData="M12 0 C8.21 0 4.831 1.757 2.632 4.501 l3.953 6.848 A5.454 5.454 0 0 1 12 6.545 h10.691 A12 12 0 0 0 12 0 z M1.931 5.47 A11.943 11.943 0 0 0 0 12 c0 6.012 4.42 10.991 10.189 11.864 l3.953 -6.847 a5.45 5.45 0 0 1 -6.865 -2.29 z m13.342 2.166 a5.446 5.446 0 0 1 1.45 7.09 l.002 .001 h-.002 l-5.344 9.257 c.206 .01 .413 .016 .621 .016 c6.627 0 12 -5.373 12 -12 c0 -1.54 -.29 -3.011 -.818 -4.364 z M12 16.364 a4.364 4.364 0 1 1 0 -8.728 a4.364 4.364 0 0 1 0 8.728 Z"/>
+    </group>
+</vector>

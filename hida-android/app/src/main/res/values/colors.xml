@@ -1,0 +1,5 @@
+<resources>
+  <!-- First frame and splash: the calculator's page colour (calculator/CalculatorTheme.kt, light),
+       so a cold start does not flash a different colour before Compose draws. -->
+  <color name="window_background">#F9F5FF</color>
+</resources>

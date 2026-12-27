@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Disguise icon "Google Fit" (fitness): monochrome (themed icon) layer only.
+  The colour layer is ic_fitness_launcher_adaptive_color.
+  Glyph: Material Design Icons by Pictogrammers "google-fit" (pictogrammers.com, Apache License 2.0).
+  The mark belongs to its owner; see BRAND-ICON-SOURCES.md.
+  Its 24 x 24 grid is scaled by 2 into a 48 dp box centred on the 108 dp adaptive-icon canvas,
+  inside the 66 dp safe zone. One colour only, so the same drawable serves as the <monochrome>
+  layer: Android 13+ themed icons use only its shape and tint it themselves.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2"
+        android:scaleY="2"
+        android:translateX="30"
+        android:translateY="30">
+        <path
+            android:fillColor="#EA4335"
+            android:pathData="M17 4 A5 5 0 0 1 22 9 C22 10.38 21.44 11.63 20.54 12.54 L12 21.07 L3.46 12.54 C2.56 11.63 2 10.38 2 9 A5 5 0 0 1 7 4 C8.38 4 9.63 4.56 10.54 5.46 L12 6.93 L13.46 5.46 C14.37 4.56 15.62 4 17 4 M15.59 7.59 L9.17 14 L12 16.83 L18.41 10.41 C18.78 10.05 19 9.55 19 9 A2 2 0 0 0 17 7 C16.45 7 15.95 7.22 15.59 7.59 M8.41 7.59 C8.05 7.22 7.55 7 7 7 A2 2 0 0 0 5 9 C5 9.55 5.22 10.05 5.59 10.41 L7.05 11.88 L9.88 9.05 L8.41 7.59 Z"/>
+    </group>
+</vector>

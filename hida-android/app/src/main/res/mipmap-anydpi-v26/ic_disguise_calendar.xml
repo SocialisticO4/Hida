@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Calendar" disguise: the colour layer is the current Google Play listing icon of Google Calendar
+     (sources in BRAND-ICON-SOURCES.md); the monochrome layer is a Material Symbols glyph,
+     which Android 13+ themed icons tint. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/disguise_calendar_background"/>
+    <foreground android:drawable="@drawable/ic_calendar_launcher_adaptive_color"/>
+    <monochrome android:drawable="@drawable/ic_calendar_launcher_adaptive_fg"/>
+</adaptive-icon>

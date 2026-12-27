@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Disguise icon "Google Translate" (translate): monochrome (themed icon) layer only.
+  The colour layer is ic_translate_launcher_adaptive_color.
+  Glyph: Simple Icons "googletranslate" (github.com/simple-icons/simple-icons, CC0 1.0 Universal).
+  The mark belongs to its owner; see BRAND-ICON-SOURCES.md.
+  Its 24 x 24 grid is scaled by 2 into a 48 dp box centred on the 108 dp adaptive-icon canvas,
+  inside the 66 dp safe zone. One colour only, so the same drawable serves as the <monochrome>
+  layer: Android 13+ themed icons use only its shape and tint it themselves.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2"
+        android:scaleY="2"
+        android:translateX="30"
+        android:translateY="30">
+        <path
+            android:fillColor="#4285F4"
+            android:pathData="M22.401 4.818 h-9.927 L10.927 0 H1.599 C.72 0 .002 .719 .002 1.599 v16.275 c0 .878 .72 1.597 1.597 1.597 h10 L13.072 24 H22.4 c.878 0 1.597 -.707 1.597 -1.572 V6.39 c0 -.865 -.72 -1.572 -1.597 -1.572 z m-15.66 8.68 c-2.07 0 -3.75 -1.68 -3.75 -3.75 c0 -2.07 1.68 -3.75 3.75 -3.75 c1.012 0 1.86 .375 2.512 .976 l-.99 .952 a2.194 2.194 0 0 0 -1.522 -.584 c-1.305 0 -2.363 1.08 -2.363 2.409 S5.436 12.16 6.74 12.16 c1.507 0 2.13 -1.08 2.19 -1.808 l-2.188 -.002 V9.066 h3.51 c.05 .23 .09 .457 .09 .764 c0 2.147 -1.434 3.669 -3.602 3.669 z m16.757 8.93 c0 .59 -.492 1.072 -1.097 1.072 h-8.875 l3.649 -4.03 h.005 l-.74 -2.302 l.006 -.005 s.568 -.488 1.277 -1.24 c.712 .771 1.63 1.699 2.818 2.805 l.771 -.772 c-1.272 -1.154 -2.204 -2.07 -2.89 -2.805 c.919 -1.087 1.852 -2.455 2.049 -3.707 h2.034 v.002 h.002 v-.94 h-4.532 v-1.52 h-1.471 v1.52 H14.3 l-1.672 -5.21 l.006 .022 h9.767 c.605 0 1.097 .48 1.097 1.072 v16.038 z m-6.484 -7.311 c-.536 .548 -.943 .873 -.943 .873 l-.008 .004 l-1.46 -4.548 h4.764 c-.307 1.084 -.988 2.108 -1.651 2.904 c-1.176 -1.392 -1.18 -1.844 -1.18 -1.844 h-1.222 s.05 .678 1.7 2.61 z"/>
+    </group>
+</vector>

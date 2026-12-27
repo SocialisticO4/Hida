@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Disguise icon "YT Music" (music): monochrome (themed icon) layer only.
+  The colour layer is ic_music_launcher_adaptive_color.
+  Glyph: Simple Icons "youtubemusic" (github.com/simple-icons/simple-icons, CC0 1.0 Universal).
+  The mark belongs to its owner; see BRAND-ICON-SOURCES.md.
+  Its 24 x 24 grid is scaled by 2 into a 48 dp box centred on the 108 dp adaptive-icon canvas,
+  inside the 66 dp safe zone. One colour only, so the same drawable serves as the <monochrome>
+  layer: Android 13+ themed icons use only its shape and tint it themselves.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2"
+        android:scaleY="2"
+        android:translateX="30"
+        android:translateY="30">
+        <path
+            android:fillColor="#FF0000"
+            android:pathData="M12 0 C5.376 0 0 5.376 0 12 s5.376 12 12 12 s12 -5.376 12 -12 S18.624 0 12 0 z m0 19.104 c-3.924 0 -7.104 -3.18 -7.104 -7.104 S8.076 4.896 12 4.896 s7.104 3.18 7.104 7.104 s-3.18 7.104 -7.104 7.104 z m0 -13.332 c-3.432 0 -6.228 2.796 -6.228 6.228 S8.568 18.228 12 18.228 s6.228 -2.796 6.228 -6.228 S15.432 5.772 12 5.772 z M9.684 15.54 V8.46 L15.816 12 l-6.132 3.54 z"/>
+    </group>
+</vector>

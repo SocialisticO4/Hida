@@ -1,0 +1,15 @@
+<resources>
+  <!--
+    Window theme only: Compose draws everything. No AppCompat / Material Components in the
+    app, so this is a platform theme. The activity goes edge to edge (enableEdgeToEdge), so
+    bar colours here only matter for the first frame.
+  -->
+  <style name="Theme.Hida" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/window_background</item>
+    <!-- The Recents card when there is no screenshot (FLAG_SECURE), and the frame shown on
+         return from Recents: the page colour too, not the platform grey. -->
+    <item name="android:colorBackground">@color/window_background</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+  </style>
+</resources>

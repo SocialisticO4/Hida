@@ -1,0 +1,4 @@
+<resources>
+  <!-- The calculator's page colour (calculator/CalculatorTheme.kt, dark). -->
+  <color name="window_background">#0B082F</color>
+</resources>

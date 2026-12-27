@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Disguise icon "Contacts" (contacts): foreground and monochrome layer.
+  Glyph: Material Symbols "person" (Rounded, filled, 24 px grid), (c) Google, Apache License 2.0
+  (github.com/google/material-design-icons). Its 960-unit grid is scaled by 0.05 into a 48 dp box
+  centred on the 108 dp adaptive-icon canvas, inside the 66 dp safe zone. One colour only, so the
+  same drawable serves as the <monochrome> layer that Android 13+ tints for themed icons.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.05"
+        android:scaleY="0.05"
+        android:translateX="30"
+        android:translateY="30">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M480,480Q414,480 367,433Q320,386 320,320Q320,254 367,207Q414,160 480,160Q546,160 593,207Q640,254 640,320Q640,386 593,433Q546,480 480,480ZM160,720L160,688Q160,654 177.5,625.5Q195,597 224,582Q286,551 350,535.5Q414,520 480,520Q546,520 610,535.5Q674,551 736,582Q765,597 782.5,625.5Q800,654 800,688L800,720Q800,753 776.5,776.5Q753,800 720,800L240,800Q207,800 183.5,776.5Q160,753 160,720Z"/>
+    </group>
+</vector>

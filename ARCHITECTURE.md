@@ -1,6 +1,6 @@
 # Architecture — Hida
 
-How the React Native shell and the Kotlin native module fit together, how a calculator press becomes a vault unlock, and what to watch out for when changing the lifecycle-sensitive code.
+How the native app is put together, how a calculator `=` becomes a vault unlock, how auto-lock and media display work, and what the APK guarantees at the Android level.
 
 For the overview, see [README.md](./README.md). For the cryptography, see [ENCRYPTION.md](./ENCRYPTION.md). For the design system, see [DESIGN.md](./DESIGN.md).
 
@@ -9,303 +9,180 @@ For the overview, see [README.md](./README.md). For the cryptography, see [ENCRY
 ## High-level picture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                  React Native (Expo 54)                     │
-│                                                             │
-│  expo-router screens (TypeScript)                           │
-│  ─────────────────────────────────                          │
-│  /welcome  /calculator  /gallery  /image-viewer             │
-│  /video-player  /audio-player  /doc-viewer  /settings       │
-│                                                             │
-│  Styling: NativeWind (Tailwind for RN)                      │
-│  Tokens:  tailwind.config.js  +  lib/theme.tsx              │
-│  Motion:  react-native-reanimated 4                         │
-│  Gestures: react-native-gesture-handler                     │
-│  Grid:     @shopify/flash-list                              │
-└─────────────────────────────────────────────────────────────┘
-                          ▲     │
-                          │     │  JSI / TurboModule bridge
-                          │     ▼
-┌─────────────────────────────────────────────────────────────┐
-│           Expo Native Module — modules/hida-native          │
-│                                                             │
-│  index.ts                                                   │
-│    └── public JS API:                                       │
-│        crypto, media I/O, biometric, session,               │
-│        icon switching, calculator view                      │
-│                                                             │
-│  Kotlin (android/src/main/java/.../nativemodule/):          │
-│    HidaNativeModule.kt       Expo module entry              │
-│    CalculatorView.kt         ExpoView host (Compose-aware)  │
-│    CalculatorScreen.kt       Jetpack Compose calculator UI  │
-│    CalcEngine.kt             calculator math                │
-│    CryptoManager.kt          ChaCha20-Poly1305 chunked AEAD │
-│    MediaRepository.kt        encrypted file I/O             │
-│    PreferencesManager.kt     EncryptedSharedPreferences     │
-│    BiometricCryptoStore.kt   biometric wrap                 │
-│    VaultBiometricHelper.kt   BiometricPrompt orchestration  │
-│    IconAliasSwitcher.kt      launcher disguise              │
-│    LauncherDisguiseBranding.kt  recents/task branding       │
-│    ScreenOffLockInstaller.kt    BroadcastReceiver for sleep │
-│    MotionPhotoParser.kt      Samsung/Google motion split    │
-└─────────────────────────────────────────────────────────────┘
-                          ▲
-                          │  Android KeyStore
-                          ▼
-┌─────────────────────────────────────────────────────────────┐
-│  Android KeyStore — hardware-backed master key (AES/GCM)    │
-│  EncryptedSharedPreferences — PIN salt, wrapped keys,       │
-│   session prefs, disguise alias, biometric toggle, etc.     │
-│  cacheDir/decrypted/ — short-lived plaintext temp files     │
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│  MainActivity (FragmentActivity, FLAG_SECURE by default)      │
+│  HidaApplication (SecureWindows, screen-off receiver)         │
+│                                                              │
+│  setContent { HidaRoot() }                                   │
+│  ┌──────────────────────────────┐  ┌───────────────────────┐ │
+│  │ ui/  (Compose)               │  │ calculator/ (Compose) │ │
+│  │  HidaRoot, nav/AppState      │──│  CalculatorScreen     │ │
+│  │  theme/, components/,        │  │  CalcEngine           │ │
+│  │  screens/ (unlock, welcome,  │  └──────────┬────────────┘ │
+│  │  gallery, viewers, settings) │             │              │
+│  └──────────────┬───────────────┘             │              │
+│                 │        disguise/ (aliases, recents, sleep) │
+└─────────────────┼─────────────────────────────┼──────────────┘
+                  ▼                             ▼
+┌──────────────────────────────────────────────────────────────┐
+│  core/Vault  — the single entry point                         │
+│   CryptoManager · VaultKdf · VaultFile · KeystoreKeys         │
+│   MediaRepository · VaultMediaProvider · MotionPhotoParser    │
+│   PreferencesManager · BiometricCryptoStore · VaultBiometric  │
+└──────────────────────────────────────────────────────────────┘
+                  ▼
+   Android Keystore (pepper, biometric key) · secure_prefs
+   (EncryptedSharedPreferences) · files/secure_media/ (ciphertext)
 ```
 
-The boundary between JS and Kotlin is intentionally narrow. **All cryptographic state lives in Kotlin** — the file key, the PIN-derived key, the wrapped blobs — none of them ever cross the bridge. JS only sees booleans, strings, and (for media) `file://` URIs to temp files.
+One process, one activity, one Gradle module, no JavaScript and no native code. Debug builds are a separate twin app (`app.hida.vault.debug`, "Hida debug") that installs beside the real one; see Pitfalls. All key material stays inside `core/`; the UI sees results, settings and `content://` Uris, never keys or plaintext files.
 
 ---
 
-## The single native module
+## Packages
 
-`hida-rn/modules/hida-native/` is the only Kotlin code in the project. Everything else is JS/TS.
+`hida-android/app/src/main/java/app/hida/vault/`
 
-### Public surface
-
-The JS-facing API is declared in [`hida-rn/modules/hida-native/index.ts`](./hida-rn/modules/hida-native/index.ts). Highlights:
-
-| Area | Functions |
+| Package / file | Role |
 |---|---|
-| Vault crypto | `isVaultInitialized`, `isVaultUnlocked`, `setupVault(pin)`, `unlockVault(pin)`, `lockVault`, `changePin`, `wipeVault` |
-| Decoy PIN | `saveFakePin(pin)`, `getFakePin` |
-| First launch | `isFirstLaunch`, `setFirstLaunchComplete` |
-| Brute force | `recordFailedAttempt`, `getFailedAttempts`, `isLockedOut`, `getRemainingLockoutTime`, `clearFailedAttempts` |
-| Session | `setSessionTimeout`, `getSessionTimeout`, `markAppPaused`, `isSessionExpired`, `clearSession` |
-| Biometric | `isBiometricEnabled`, `setBiometricEnabled`, `authenticateAndUnlockVault`, `authenticateAndEnrollBiometric`, `getBiometricCapability` |
-| Theme | `getThemeMode`, `setThemeMode`, `getSystemNightMode` |
-| Disguise | `getIconAlias`, `switchIcon(alias)`, `getDisguiseDisplayName` |
-| Unlock style | `getUnlockStyle`, `setUnlockStyle` (calculator vs plain keypad) |
-| Media | `importMedia(uri)`, `listMedia`, `getMediaInfo(path)`, `deleteMedia(path)`, `exportMedia(path)`, `clearAllMedia` |
-| Display | `decryptThumbnail`, `getDecryptedVideoUri`, `getMotionVideoUri` |
-| Doc intent | `openDocumentIntent(path)` |
-| Cleanup | `cleanupTempFiles`, `deleteTempFile(path)` |
-| Calculator view | `<HidaCalculatorView />` — registered via `requireNativeViewManager` |
-
-`HidaNativeModule.requireUnlocked(label)` gates every media-touching entry point: if `CryptoManager.isVaultUnlocked()` is false, the call throws.
-
-### Kotlin file responsibilities
-
-- **`HidaNativeModule.kt`** — Expo module registration. Exposes every `Function(...)` and the `View(CalculatorView)`. Owns the gating helper.
-- **`CalculatorView.kt`** — `ExpoView` that hosts a `ComposeView` for the calculator UI. Critical for the "blank calculator on second mount" pitfall described below.
-- **`CalculatorScreen.kt`** — the Jetpack Compose calculator itself: keypad layout, long-press behavior, biometric button, theme resolution.
-- **`CalcEngine.kt`** — pure-math layer for the calculator. Order of operations, parentheses, scientific functions, percent.
-- **`CryptoManager.kt`** — ChaCha20-Poly1305 with 256 KB chunks. See [ENCRYPTION.md](./ENCRYPTION.md) for the format.
-- **`MediaRepository.kt`** — encrypt-from-URI on import, decrypt-to-temp on view. Owns `cacheDir/decrypted/` cleanup.
-- **`PreferencesManager.kt`** — `EncryptedSharedPreferences` wrapper. Keys for PIN, fake PIN, wrapped ChaCha key, session state, biometric toggle, icon alias, theme mode, unlock style.
-- **`BiometricCryptoStore.kt`** — separate KeyStore entry for the biometric wrap, marked `setUserAuthenticationRequired(true)` and `setInvalidatedByBiometricEnrollment(true)`.
-- **`VaultBiometricHelper.kt`** — orchestrates `BiometricPrompt` with a `CryptoObject` for the encrypt and decrypt flows.
-- **`IconAliasSwitcher.kt`** — toggles the 29 manifest activity-aliases via `PackageManager.setComponentEnabledSetting`. Hard invariant: never disables `MainActivity` itself.
-- **`LauncherDisguiseBranding.kt`** — syncs the recents/task screen branding to match whichever alias is currently the launcher.
-- **`ScreenOffLockInstaller.kt`** — installs a `BroadcastReceiver` for `Intent.ACTION_SCREEN_OFF` when the user picks the "Lock on screen off" auto-lock option.
-- **`MotionPhotoParser.kt`** — splits Samsung/Google motion-photo files into image and embedded MP4 components.
-- **`AndroidBiometricCompat.kt`** — feature detection across API levels.
+| `MainActivity.kt` | The single `FragmentActivity` (BiometricPrompt needs one). Applies Settings → Block screenshots (`FLAG_SECURE`), sets the system's per-app night mode from the stored theme (Android 12+, so the splash matches), re-applies the launcher alias (self-heal), sets the Recents label, icon and card colour from the disguise, applies the stored "hide from recent apps", goes edge to edge, `setContent { HidaRoot() }`. Calls `super.onCreate(null)`: nothing is restored after process death, so the app always starts at the lock screen. |
+| `HidaApplication.kt` | Registers `SecureWindows` before any activity exists; installs the `ACTION_SCREEN_OFF` receiver. |
+| `calculator/` | `CalculatorScreen(theme, onPickTheme, onUnlock, modifier)` — the Google-style calculator (engine ported from AOSP's crcalc / ExactCalculator into `creals/` and `engine/`), the unlock attempt on `=`, biometric unlock on a long press of `=`, the lockout dialog. |
+| `disguise/` | `IconAliasSwitcher` — exactly one enabled launcher alias, never disables MainActivity. `LauncherDisguiseBranding` — recents label/icon, alias display names and icons. `ScreenOffLockInstaller` — marks a pending lock when the screen turns off. `RecentsVisibility` — the optional "Hide from recent apps" (see Launcher disguise). |
+| `core/` | `Vault` facade over key wrap and KDF, decoy, lockout, biometrics, settings, session bookkeeping and media. See its class comment and [ENCRYPTION.md](./ENCRYPTION.md). |
+| `ui/` | `HidaRoot` (theme + navigation + lock state machine), `nav/AppState` (routes, auto-lock, sounds), `theme/`, `components/` (shared components, secure dialogs, in-window toasts, icons), `screens/` (unlock, welcome, gallery, viewers, settings). |
 
 ---
 
-## Calculator → Vault flow
+## Calculator → vault flow
 
-The most security-sensitive flow in the app. Read this before changing anything in `app/calculator.tsx`, `CalculatorView.kt`, or `CalculatorScreen.kt`.
-
-```
- ┌─────────────────────┐    user types PIN, presses =
- │  /calculator        │  ─────────────────────────────────┐
- │  ────────────────   │                                   │
- │  <HidaCalculatorView│  Native event onUnlock({mode})    │
- │       onUnlock />   │                                   │
- └─────────────────────┘                                   │
-            │                                              │
-            │  router.replace("/gallery?mode=real|fake")   │
-            ▼                                              │
- ┌─────────────────────┐                                   │
- │  /gallery           │  user taps lock button            │
- │  ────────────────   │  ─────────────────────────────────┘
- │  FlashList grid     │
- │  Lock icon button   │  router.replace("/calculator")
- └─────────────────────┘
-            │
-            ▼
- ┌─────────────────────┐
- │  /calculator        │  NEW <HidaCalculatorView> instance
- │  (second mount!)    │  ←── this is where the blank-screen
- │                     │     pitfall lives, see below
- └─────────────────────┘
-```
-
-### Why the second mount is hairy
-
-Every `router.replace("/calculator")` creates a **fresh** `HidaCalculatorView` view. Fabric view recycling does not guarantee a single instance, and the previous `ComposeView`'s composition may or may not be disposed when we come back.
-
-**The pitfall:** the new `ComposeView` inside the new `CalculatorView` does not automatically inherit `ViewTreeLifecycleOwner` or `ViewTreeSavedStateRegistryOwner` from the host Activity. Without those owners attached, Compose's `WindowRecomposer` lookup fails, the recomposer stalls, and the view renders blank at the correct size.
-
-**The fix** (lives in `CalculatorView.onAttachedToWindow`):
-
-1. Walk up the parent view chain with `findViewTreeLifecycleOwner` and `findViewTreeSavedStateRegistryOwner`.
-2. Call `setViewTreeLifecycleOwner(...)` and `setViewTreeSavedStateRegistryOwner(...)` on **both** the `ExpoView` and the inner `ComposeView`.
-3. Re-call `setContent { CalculatorScreen(...) }` as a belt-and-braces measure.
-4. Guard `composeView.measure(...)` in `onMeasure` with `composeView.isAttachedToWindow`.
-5. Cache `lastLayoutWidth` / `lastLayoutHeight` so a delayed measure has the right dimensions.
-6. Add an `OnAttachStateChangeListener` to the inner `ComposeView` that re-triggers `measureAndLayoutComposeChild(...)` when the child finally attaches.
-
-The fix is verified by these log lines:
+The most security-sensitive flow. Read this before changing `calculator/`, `ui/screens/unlock/` or `core/Vault.unlock`.
 
 ```
-HidaCalcView: init complete view=…
-HidaCalcView: onAttachedToWindow view=… state=RESUMED
-HidaCalcView: composeView attached view=… size=1440x3120
-HidaCalcView: measureAndLayoutComposeChild view=… size=1440x3120
-HidaCalcScreen: composition active view=…
-HidaCalcScreen: content positioned size=1440x3120
+ Unlock screen ── style "calculator" ──► CalculatorScreen
+      │                                     │  user types digits, presses =
+      │                                     ▼
+      │                      4..128 digits? ── no ──► evaluate as maths
+      │                                     │ yes
+      │                                     ▼
+      │                 Vault.unlock(entry)   (off the main thread)
+      │                   lockout check → count attempt → real / decoy / wrong
+      │                   (equal time for all three) → erase threshold
+      │                                     │
+      │        Success ─► vault.clearSession(); onUnlock(REAL)  ─► gallery
+      │        Decoy   ─► onUnlock(DECOY)   (vault stays locked) ─► empty decoy gallery
+      │        Wrong   ─► nothing changes on screen (as "=" after a bare number);
+      │                   lockout dialog if one started
+      │        LockedOut ─► lockout dialog
+      │
+      └── secret is a passphrase, or style "keypad" ──► Hida's own secret screen (ui/)
 ```
+
+- Only an all-digit entry can be an attempt, so plain calculations never count as failures and keep working during a lockout.
+- The decoy never clears the failure counter and leaves the vault locked before the decoy gallery opens.
+- The biometric path (a long press on `=`, `Vault.unlockWithBiometric`) shows the disguise's launcher label on the system sheet, never the vault's name.
 
 ---
 
-## Screen routing
+## Lock state machine (auto-lock)
 
-`hida-rn/app/` uses Expo Router (file-based). Each `.tsx` file is a route.
+`ui/nav/AppState.kt` decides when to lock; `core/Vault` only records state:
 
-| Route | File | Purpose |
-|---|---|---|
-| `/` | `index.tsx` | Routes to `/welcome` on first launch, else `/calculator`. |
-| `/welcome` | `welcome.tsx` | Hero + PIN-setup (4–10 digits) + optional biometric enrollment. |
-| `/calculator` | `calculator.tsx` | Hosts `<HidaCalculatorView>`. Bridges `onUnlock` and `onRequestBiometric` events. |
-| `/gallery` | `gallery.tsx` | The vault. FlashList grid, four tabs (Photos / Videos / Audio / Docs), import FAB, lock button. |
-| `/image-viewer` | `image-viewer.tsx` | Black background. Pinch / pan / motion-photo playback. |
-| `/video-player` | `video-player.tsx` | Black background. `expo-video` over a decrypted temp URI. |
-| `/audio-player` | `audio-player.tsx` | Neo-themed audio chrome with play / pause / seek. |
-| `/doc-viewer` | `doc-viewer.tsx` | Inline text viewer; system intent export for binary docs. |
-| `/settings` | `settings.tsx` | Security + Appearance sections; PIN change, decoy PIN, auto-lock, theme, biometric, icon disguise, vault wipe. |
+- **Background timeout:** leaving the app with a vault screen in front calls `markAppPaused`; coming back calls `isSessionExpired` and locks if the timeout passed.
+- **Foreground idle timeout:** every touch (dialogs included) restarts the idle countdown; it locks when the countdown runs out.
+- **Lock when the phone locks:** `ScreenOffLockInstaller` (installed in `HidaApplication`) marks a pending lock on `ACTION_SCREEN_OFF` while `Vault.setVaultUnlockedRouteActive(true)` says a vault screen is in front; the next foreground check sees it through `isSessionExpired`.
+- **Every lock** calls `Vault.lock()` (drops the file key, kills every media Uri), clears what the UI decoded, and returns to the unlock screen. `clearSession()` only resets the bookkeeping; successful unlocks call it, never `lock()`.
 
-### Layout wrapper order
+---
 
-`app/_layout.tsx` builds the root tree in a specific order — gestures need `GestureHandlerRootView` at the top, the touch-capture wrapper needs to sit *between* it and `SafeAreaProvider`, and `ThemeProvider` wraps the JS surface to expose the theme to every screen:
+## Moving files in and out
 
-```
-GestureHandlerRootView
-  └── View (touch capture for foreground idle timer)
-        └── SafeAreaProvider
-              └── ThemeProvider
-                    └── Stack (expo-router)
-```
+A file is in one place: outside or in the vault. `Vault.moveIn` and `Vault.exportMedia` both move, and both delete the source last.
 
-The touch-capture `<View>` uses `onStartShouldSetResponderCapture` and `onMoveShouldSetResponderCapture` to observe input without claiming the responder — every touch resets the foreground idle timer. The captures always return `false` so they don't break gestures inside screens.
+- **Picking:** always the system's file picker (`ACTION_OPEN_DOCUMENT`), for photos too. Its grant covers reading and deleting the picked file, so there is no storage permission and no prompt. Android's photo picker gives read-only copies without their names.
+- **In:** the file is encrypted under a hidden name, read back and compared by SHA-256, its sidecars are written, it is renamed into place and synced. Only then is the original deleted, and only if it is on the phone and still the file that was read (same size and date). A failure anywhere leaves the original alone.
+- **Speed:** whole-file passes work on up to four 256 KiB chunks at once (`ChunkQueue` in `VaultFile.kt`); reading, hashing and writing stay on one thread and in order. The cipher is Android's own native code. A Rust cipher was measured in December 2026 on a recent Samsung Galaxy: 739 MB/s against Android's 1020 to 1096, but 309 against 215 on the two slowest cores.
+- **The same file twice:** when the vault already holds the same bytes, that entry stays, no copy is added, and the original goes. An entry inside its Undo window does not count (`Vault.markLeaving`).
+- **Location:** Android zeroes the place a photo or video was taken for apps without `ACCESS_MEDIA_LOCATION`, from Android 17 also through the file picker. `HiddenLocation` recognises the zeros. Such a file is not moved: the gallery explains, asks for the permission and tries again. With the permission, a blank location is the file's own and it is moved like any other. Files picked under Downloads are opened in the name of the Downloads app, so there Hida can't tell: one with a blank location stays outside and the gallery says where to pick it instead. A copy that lost its location in an older version is replaced when the original is moved in, and no such copy is added beside the whole file.
+- **Out:** the file goes to the folder it came from, on the storage it came from, with its name and date (Android 11+ for the date). Where Android does not let an app write to that folder (another app's, or a picture among the music) it goes to `Restored`. Android 8 and 9 ask for a folder.
 
-### Foreground idle timer
+---
 
-`_layout.tsx` arms a `setTimeout` on vault routes (`/gallery`, `/settings`, viewers) that re-arms on every user touch. On fire it runs:
+## Showing media
 
-```
-cleanupTempFiles() → clearSession() → router.replace("/calculator")
-```
+Nothing decrypted is written to storage, not even to the cache:
 
-Skipped when `getSessionTimeout()` ≤ 0 (the "Never" case).
+- `Vault.mediaUri`, `thumbnailUri` and `motionVideoUri` return `content://app.hida.vault.vaultmedia/<random token>` Uris. `VaultMediaProvider` (not exported) decrypts the requested byte ranges on demand through a seekable file descriptor.
+- **Images:** Coil 3 loads the Uri directly; Coil does not disk-cache `content://`. After a lock the UI clears Coil's memory cache.
+- **Video and audio:** Media3 ExoPlayer plays the Uri with the default data source; seeking works. No `CacheDataSource`, no `setWakeMode`.
+- **"Open with" another app:** `Vault.openDocumentExternally` grants one read-only Uri to the app the user picks; it dies when the vault locks.
 
 ---
 
 ## Theme system
 
-`hida-rn/lib/theme.tsx` exposes a `ThemeProvider` with light and dark palettes. The mode is:
+The app has the Google look: Material 3 with dynamic colour (colours taken from the wallpaper on Android 12+); the earlier cream-and-ink neobrutalist look is gone. `ui/theme/` implements it and [DESIGN.md](./DESIGN.md) describes it. The mode (Light / Dark / System) is stored through `Vault.getThemeMode()` / `setThemeMode()`; the calculator receives the resolved mode. The window theme in `res/values*/themes.xml` only paints the first frame, the Android 12+ splash and the Recents card; see "Splash and Recents" below.
 
-1. Read natively before the first JS frame via `getThemeMode()` / `getSystemNightMode()` so the status bar and Stack backgrounds show the correct palette immediately (no light flash on a dark-themed device).
-2. Persisted in `EncryptedSharedPreferences` via `setThemeMode(mode)`.
-3. Available to every component via `useTheme()`.
-
-Settings exposes Light / Dark / System. Tokens live in [`hida-rn/tailwind.config.js`](./hida-rn/tailwind.config.js) and [`hida-rn/lib/constants.ts`](./hida-rn/lib/constants.ts).
-
-The native calculator (`CalculatorScreen.kt`) gets the resolved mode via the `themeResolved` prop on `<HidaCalculatorView>`.
+For the calculator, the developer's working copy keeps reference material that is not published: AOSP's open-source ExactCalculator and crcalc (Apache 2.0), and measured sizes, proportions and timings of Google Calculator 9.3 (nothing from its APK is copied).
 
 ---
 
 ## Launcher disguise
 
-The Android manifest declares one always-enabled default alias (`HidaDefaultAlias`) and 28 disabled aliases that look like other apps:
+The manifest declares one always-default alias (`HidaDefaultAlias`, the lock icon) and 28 disabled aliases that look like other apps (Calculator in three styles, Weather, Notes, Clock, Music, Calendar, Mail, Browser, Camera, Maps, Phone, Contacts, Messages, Play Store, Drive, Files, Wallet, Banking, Shopping, Videos, Chat, Photos, Settings, News, Fitness, Translate). The list is `IconAliasSwitcher.LAUNCHER_ALIASES`.
 
-```
-Calculator (3 variants: stock / Material / iOS), Weather, Notes,
-Clock, Music, Calendar, Mail, Browser, Camera, Maps, Phone,
-Contacts, Messages, Play Store, Drive, Files, Wallet, Banking,
-Shopping, Videos, Chat, Photos, Settings, News, Fitness, Translate
-```
+`IconAliasSwitcher.applyIconAlias(context, alias)` resets MainActivity to its default state, enables the target, then disables the others: one atomic `PackageManager.setComponentEnabledSettings` call on API 33+, enable-first ordering below. The app can therefore never be left without a launcher entry. `LauncherDisguiseBranding.apply` sets the Recents label, icon and card colour to the disguise (see below). What the system reads from the installed manifest itself stays "Hida" with the lock icon: Settings → Apps / App info, and the app icon (on Android 15+ also the name) on the system biometric sheet, above the disguise title. **MainActivity must never be disabled**: every alias targets it, and a disabled MainActivity broke `ActivityInfo` lookups (blank calculator, broken biometrics) in an old build.
 
-The full list is enumerated as `LAUNCHER_ALIASES` in [`IconAliasSwitcher.kt`](./hida-rn/modules/hida-native/android/src/main/java/app/hida/vault/nativemodule/IconAliasSwitcher.kt).
+**Icons.** Disguises with generic names (the three calculators, Weather, Clock, Calendar, Camera, Maps, Phone, Contacts, Messages, Files, Photos, Settings) look like system apps: a solid colour tile with a white glyph from Google's open-source Material Symbols (Rounded, filled; Apache 2.0), placed in a 48 dp box inside the adaptive icon's 66 dp safe zone. The glyph is one colour, so it also serves as the `<monochrome>` layer: with Android 13+ themed icons on, these disguises are tinted like the phone's other icons. Hida's own icon has a monochrome layer too. Disguises named after real products keep generic line art on a cream tile, without a monochrome layer; no company's logo is drawn or shipped.
 
-`switchIcon(newAlias)` toggles them via `PackageManager.setComponentEnabledSetting`. The **invariant**: `MainActivity` itself must never be disabled — it is the underlying Activity that every alias resolves to. A previous bug accidentally disabled `MainActivity` as the "previous icon component", which broke `ActivityInfo` lookups used by `BiometricPrompt` and Compose and manifested as a blank calculator on lock/biometric re-mount. The current `switchIcon` protects `MainActivity` explicitly, and `MainActivity.onCreate` re-enables itself defensively on every launch as a self-heal for users who hit the old bug.
+**Calculator category.** The three calculator aliases declare `android.intent.category.APP_CALCULATOR` next to MAIN and LAUNCHER, as AOSP's calculator does, so another app's "open the calculator" button (`Intent.makeMainSelectorActivity(ACTION_MAIN, CATEGORY_APP_CALCULATOR)`) can open the disguise. It opens exactly what the launcher icon opens: MainActivity stays unexported, nothing reads the launch intent, and the lock screen and auto-lock apply. A disabled alias answers nothing, and the default Hida alias never has the category.
 
-The adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`) points at a cream-tile background and an ink-glyph foreground. Cold launch should flash **cream**, not dark, because `splashscreen_background` in `colors.xml` is `#F5F1EA`.
+**Splash and Recents.** These details make the disguise hold, with no flash between system and app:
+- *Splash (Android 12+):* the theme sets no splash icon, so the system shows the icon of the alias that was tapped (the disguise). Its background, the window background and the theme's `android:colorBackground` are all `@color/window_background`, the page colour the lock screen opens on.
+- *Hida's theme differs from the phone's:* the system draws the splash before any Hida code runs, in the mode it knows for the app. `MainActivity` sets the system's per-app night mode (`UiModeManager.setApplicationNightMode`) from the stored Light / Dark / System setting at every start, and the theme picker on every real change, so a dark Hida on a light phone opens on a dark splash. It is never set from the decoy.
+- *Recents:* the task's label, icon and card colour follow the disguise on every resume and right after a switch. The icon goes in as a resource (Android 9+), so the launcher masks it like the home-screen icon instead of showing a drawn bitmap shrunk onto a white disc. The card colour is the page colour, which also fills the card that FLAG_SECURE leaves without a screenshot.
 
----
-
-## Native lifecycle pitfalls
-
-### 1. Blank calculator on second mount
-
-Fixed; see [Calculator → Vault flow](#calculator--vault-flow). The fix is in `CalculatorView.onAttachedToWindow`. Do not remove the explicit `setViewTreeLifecycleOwner` / `setViewTreeSavedStateRegistryOwner` calls.
-
-### 2. `FLAG_SECURE` and `adb screencap`
-
-Every vault Activity sets `FLAG_SECURE` in `MainActivity.onCreate`, so `adb screencap` returns solid black. A black screencap is **not** evidence of a blank UI — get a phone photo or trust the logs.
-
-### 3. Fabric view recycling
-
-Never assume a `CalculatorView` is single-instance. Every `router.replace("/calculator")` creates a new one. The detach side may or may not dispose the previous Compose composition.
-
-### 4. `useAudioPlayer` lifecycle
-
-`useAudioPlayer(audioUri ?? "")` called with a string that flips from `""` → real URI on the same render creates a new player instance and releases the previous one mid-frame, producing `"Cannot use shared object that was already released"`. The fix in `app/audio-player.tsx`:
-
-```ts
-const player = useAudioPlayer(null);
-useEffect(() => {
-  if (audioUri) player.replace({ uri: audioUri });
-}, [audioUri, player]);
-const status = useAudioPlayerStatus(player);
-```
-
-Do not call `useAudioPlayer(audioUri)` directly.
-
-### 5. Auto-Lock "Never" was locking immediately
-
-Fixed; `PreferencesManager.kt::isSessionExpired()` returns `false` when `timeout == 0L`.
-
-### 6. expo-video picture-in-picture warning
-
-Silenced by `["expo-video", { "supportsPictureInPicture": false }]` in `app.json`. Leave it.
-
-### 7. Metro must be running for any dev-client launch
-
-The debug APK ships a dev-client (not a stock Expo Go). For any launch — first or otherwise — Metro must be reachable. If users see "Unable to load script": start Metro, then `adb reverse tcp:8081 tcp:8081`. Release builds embed the JS bundle and do not need Metro.
+**Hide from Recents (optional, off by default).** `RecentsVisibility.apply(activity, hidden)` sets `ActivityManager.AppTask.setExcludeFromRecents` on Hida's task, so not even its blank, disguised card stays in Recents. The choice is stored through `Vault.isHideFromRecents()` / `setHideFromRecents()`. The flag belongs to the task and a new task starts visible, so MainActivity applies the stored choice when it is created and the Settings switch applies a change at once (never from the decoy).
 
 ---
 
-## Encryption invariants
+## Android platform hardening
 
-Repeating the load-bearing ones here for visibility — the full spec is in [ENCRYPTION.md](./ENCRYPTION.md):
+What the APK itself guarantees, independent of the screens (reasons in the manifest comments):
 
-- `CHUNK_SIZE = 256 * 1024`, `NONCE_SIZE = 12`, `AUTH_TAG_SIZE = 16`, `KEY_SIZE = 32`. Changing these breaks every existing vault.
-- `MediaRepository.encryptFromStream` reads with a **fill loop**, not a single `InputStream.read(buffer)`.
-- Keys never cross the JS bridge.
-- `EncryptedSharedPreferences` is the only persistent KV store. No plain `SharedPreferences` for secrets.
+- **Windows:** while Settings → Block screenshots is on (`ScreenCapture`; on until turned off, but off to start with in the debug twin) `MainActivity` and every other activity and DialogFragment window are `FLAG_SECURE` (`SecureWindows`), and a change reaches open windows at once; other apps' overlays are hidden while Hida is visible (API 31+, `HIDE_OVERLAY_WINDOWS`); no recents snapshot is taken whatever the switch says (API 33+; below, the window is secure while it is left). Compose dialogs, sheets and menus use `SecurePolicy`; toasts are drawn inside the activity (`Toaster`).
+- **Manifest:** permissions are biometric, fingerprint, vibrate, hide-overlay, media location (see "Moving files in and out") and `INTERNET` only; `ACCESS_NETWORK_STATE` and `WAKE_LOCK` are removed even when a library adds them. `INTERNET` serves the calculator's currency rates (`calculator/convert/Rates.kt`) and nothing else: `res/xml/network_security_config.xml` trusts certificates for the two addresses of the rate list and for no other, and Settings → Internet stops the fetching. Only the 29 launcher aliases are exported (the three calculator aliases with `APP_CALCULATOR`); MainActivity has no intent filters (no deep links); the profileinstaller receiver is removed; no `<queries>`.
+- **Backup:** `allowBackup="false"`; backup and data-extraction rules exclude every data domain from cloud backup and device-to-device transfer.
+- **Memory safety:** `memtagMode="sync"` (hardware memory tagging on Pixel 8+, the default on GrapheneOS for an app without native code); `allowNativeHeapPointerTagging` stays on.
+- **No native code:** besides AndroidX, Kotlin, Coil and Media3, the only libraries are pure Java or Kotlin (BouncyCastle for Argon2id, AndroidSVG for SVG documents, MaterialKolor material-color-utilities for the colour scheme). Compose's one native library (graphics-path) is excluded, R8 proves nothing reaches it (`-checkdiscard`), and `verifyApkHasNoNativeLibsRelease` checks the finished APK.
+- **No Google Play services:** nothing in the release classpath depends on it, and the EmojiCompat initializer (which would look up Play services' font provider) is removed.
+- **R8 + resource shrinking:** on for release; Hida's classes need no keep rules (`proguard-rules.pro` says why); resources looked up by name are kept by `res/raw/keep.xml`.
 
 ---
 
-## Where to start reading the code
+## Pitfalls
 
-If you're new to the codebase, read in this order:
+1. **`FLAG_SECURE` and `adb screencap`.** While Block screenshots is on, screenshots return solid black. That is not a blank UI; turn it off, look at the debug twin, which starts with it off, or use a phone photo.
+2. **Separate windows.** A new Compose `Dialog`, `Popup`, `DropdownMenu` or `ModalBottomSheet` is its own window: give it `SecureFlagPolicy.SecureOn` or use `NeoModal`. Never use a system `Toast` for anything vault-related.
+3. **Graphics-path APIs.** `Path.iterator()`, `PathHitTester`, `PathEasing`, `Path.divide()` / `computeDirection()` and `Path.toSvg()` need the excluded native library: R8 fails the release build if one is used.
+4. **Saved state.** `MainActivity` passes `null` to `super.onCreate`, so no screen state survives process death. Do not rely on `rememberSaveable` across a process kill.
+5. **The debug twin.** Debug builds have the application ID `app.hida.vault.debug` and the label "Hida debug": they install beside the release with their own empty storage and can never replace or read the real vault. Their activity and alias classes keep the namespace `app.hida.vault`, so `ComponentName`s are built from the namespace, never from `context.packageName`; resource lookups by name use `packageName`, because each variant's resource table carries its own application ID.
 
-1. [`hida-rn/modules/hida-native/index.ts`](./hida-rn/modules/hida-native/index.ts) — the JS API surface.
-2. [`hida-rn/modules/hida-native/android/src/main/java/app/hida/vault/nativemodule/HidaNativeModule.kt`](./hida-rn/modules/hida-native/android/src/main/java/app/hida/vault/nativemodule/HidaNativeModule.kt) — Kotlin entry.
-3. [`hida-rn/app/_layout.tsx`](./hida-rn/app/_layout.tsx) — root wrapper, session timer, theme.
-4. [`hida-rn/app/calculator.tsx`](./hida-rn/app/calculator.tsx) — unlock entry.
-5. [`hida-rn/app/gallery.tsx`](./hida-rn/app/gallery.tsx) — main vault UI.
-6. [`CryptoManager.kt`](./hida-rn/modules/hida-native/android/src/main/java/app/hida/vault/nativemodule/CryptoManager.kt) — the cipher.
-7. [`CalculatorView.kt`](./hida-rn/modules/hida-native/android/src/main/java/app/hida/vault/nativemodule/CalculatorView.kt) — the lifecycle dance.
+---
+
+## History: the React Native app
+
+Hida 2.x (v2.0.0, and 2.2.0) was React Native with one Expo native module holding the crypto and a Compose calculator embedded through Fabric. This native app replaces it on the same package and signing key, so it updates in place and keeps the vault. What went away with React Native: the JS bridge, Hermes and every other native library, the `CalculatorView` lifecycle workaround for Fabric re-mounts, the FileProvider and the plaintext temp files under `cacheDir/decrypted/` (replaced by `VaultMediaProvider`), and Metro for debug builds. Its source is no longer in this tree; the git history has it.
+
+---
+
+## Where to start reading
+
+1. [`core/Vault.kt`](./hida-android/app/src/main/java/app/hida/vault/core/Vault.kt) — the API every screen uses, and the media contract in its class comment.
+2. [`ui/HidaRoot.kt`](./hida-android/app/src/main/java/app/hida/vault/ui/HidaRoot.kt) and [`ui/nav/AppState.kt`](./hida-android/app/src/main/java/app/hida/vault/ui/nav/AppState.kt) — navigation and the lock state machine.
+3. [`calculator/CalculatorScreen.kt`](./hida-android/app/src/main/java/app/hida/vault/calculator/CalculatorScreen.kt) — the unlock entry.
+4. [`AndroidManifest.xml`](./hida-android/app/src/main/AndroidManifest.xml) and [`HidaApplication.kt`](./hida-android/app/src/main/java/app/hida/vault/HidaApplication.kt) — platform hardening.
+5. [`core/CryptoManager.kt`](./hida-android/app/src/main/java/app/hida/vault/core/CryptoManager.kt) — key wrap and the unlock decision.
 
 ---
 

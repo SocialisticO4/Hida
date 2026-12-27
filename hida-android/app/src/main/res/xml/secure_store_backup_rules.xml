@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Legacy Auto Backup rules (Android 6-11). Belt-and-braces alongside
+  android:allowBackup="false": if a future build flips that flag back on, nothing in
+  any app data domain (encrypted vault, wrapped key + salt in secure_prefs, settings,
+  plaintext temp files in cacheDir) is uploaded to a cloud backup or pulled by
+  `adb backup`.
+-->
+<full-backup-content>
+  <exclude domain="root" path="."/>
+  <exclude domain="file" path="."/>
+  <exclude domain="database" path="."/>
+  <exclude domain="sharedpref" path="."/>
+  <exclude domain="external" path="."/>
+  <exclude domain="device_root" path="."/>
+  <exclude domain="device_file" path="."/>
+  <exclude domain="device_database" path="."/>
+  <exclude domain="device_sharedpref" path="."/>
+</full-backup-content>

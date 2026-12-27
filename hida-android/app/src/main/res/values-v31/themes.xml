@@ -1,0 +1,13 @@
+<resources>
+  <!-- Android 12+ system splash: the page colour and the icon that was tapped (no icon is set
+       here, so a disguise launches with its own icon, never Hida's lock). -->
+  <style name="Theme.Hida" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/window_background</item>
+    <!-- The Recents card when there is no screenshot (FLAG_SECURE), and the frame shown on
+         return from Recents: the page colour too, not the platform grey. -->
+    <item name="android:colorBackground">@color/window_background</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowSplashScreenBackground">@color/window_background</item>
+  </style>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Disguise icon "Google News" (news): monochrome (themed icon) layer only.
+  The colour layer is ic_news_launcher_adaptive_color.
+  Glyph: Simple Icons "googlenews" (github.com/simple-icons/simple-icons, CC0 1.0 Universal).
+  The mark belongs to its owner; see BRAND-ICON-SOURCES.md.
+  Its 24 x 24 grid is scaled by 2 into a 48 dp box centred on the 108 dp adaptive-icon canvas,
+  inside the 66 dp safe zone. One colour only, so the same drawable serves as the <monochrome>
+  layer: Android 13+ themed icons use only its shape and tint it themselves.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2"
+        android:scaleY="2"
+        android:translateX="30"
+        android:translateY="30">
+        <path
+            android:fillColor="#174EA6"
+            android:pathData="M21.2666 21.2 a.6141 .6141 0 0 1 -.6128 .6128 H3.3446 a.614 .614 0 0 1 -.6128 -.6128 V8.1153 a.6141 .6141 0 0 1 .6128 -.6128 h17.3091 a.6141 .6141 0 0 1 .6128 .6128 V21.2 z m-3.0315 -3.4196 v-1.1957 a.0803 .0803 0 0 0 -.0803 -.0803 h-5.3725 v1.3619 h5.3725 a.0817 .0817 0 0 0 .0804 -.083 l-.0001 -.0029 z m.8171 -2.5875 v-1.2012 a.0803 .0803 0 0 0 -.079 -.0817 h-6.191 v1.3619 h6.1896 a.079 .079 0 0 0 .0804 -.0776 v-.0041 v.0027 z m-.8171 -2.5875 v-1.2066 a.0803 .0803 0 0 0 -.0803 -.0803 h-5.3725 v1.3619 h5.3725 a.0816 .0816 0 0 0 .0803 -.079 v.004 z M8.1492 14.0448 v1.2257 h1.7704 c-.1457 .749 -.8049 1.2924 -1.7704 1.2924 c-1.0906 -.0405 -1.9418 -.9574 -1.9013 -2.048 c.0384 -1.0338 .8676 -1.8629 1.9013 -1.9013 a1.77 1.77 0 0 1 1.2529 .4903 l.9342 -.9329 a3.1405 3.1405 0 0 0 -2.1871 -.8525 c-1.8051 0 -3.2684 1.4633 -3.2684 3.2684 c0 1.8051 1.4633 3.2684 3.2684 3.2684 c1.8889 0 3.1323 -1.3278 3.1323 -3.1976 a3.941 3.941 0 0 0 -.0518 -.6183 l-3.0805 .0054 z M2.2701 7.6537 a.6156 .6156 0 0 1 .6128 -.6128 h12.1545 l-1.2692 -3.4904 a.5952 .5952 0 0 0 -.7436 -.3827 L.3676 7.7749 a.5938 .5938 0 0 0 -.3228 .7749 l2.2253 6.112 V7.6537 z a.6156 .6156 0 0 1 .6128 -.6128 h12.1545 l-1.2692 -3.4904 a.5952 .5952 0 0 0 -.7436 -.3827 L.3676 7.7749 a.5938 .5938 0 0 0 -.3228 .7749 l2.2253 6.112 V7.6537 z m21.3116 -.3105 l-8.803 -2.3683 l.7517 2.0659 h5.5836 a.6141 .6141 0 0 1 .6128 .6128 v8.7948 l2.2471 -8.3659 a.5923 .5923 0 0 0 -.3922 -.7393 z m-4.4955 -1.6738 V2.7946 a.6101 .6101 0 0 0 -.6115 -.6074 H5.5236 a.6101 .6101 0 0 0 -.6156 .6046 v2.8368 l8.3904 -3.0519 a.5937 .5937 0 0 1 .7422 .3895 l.5447 1.498 l4.5009 1.2052 z"/>
+    </group>
+</vector>

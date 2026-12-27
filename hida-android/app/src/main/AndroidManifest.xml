@@ -1,0 +1,192 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+  <!-- No permission beyond these. -->
+  <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+  <!-- Android 8-8.1 fingerprint path of androidx.biometric (the library declares it too). -->
+  <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
+  <uses-permission android:name="android.permission.VIBRATE"/>
+  <!-- Normal permission behind Window.setHideOverlayWindows (API 31+, HidaApplication): other
+       apps' overlays are hidden while Hida is on screen. -->
+  <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS"/>
+  <!-- For the calculator's currency rates and nothing else (calculator/convert/Rates.kt). Settings has a
+       switch that stops it, and res/xml/network_security_config.xml lets no other address through. -->
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- Without it Android zeroes the place a photo or video was taken in the bytes Hida reads (from
+       Android 17 also for files picked in the system's file picker), and a move would lose it for
+       good. Asked for only when such a file was picked. It opens no file by itself: Hida still
+       reaches only what the user picks. READ_MEDIA_VISUAL_USER_SELECTED is left undeclared on
+       purpose: declaring it makes Android turn this request down without showing it. -->
+  <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION"/>
+  <!-- Merged in by libraries, used by none of Hida's features; removed from every build.
+       ACCESS_NETWORK_STATE (Media3): only its NetworkTypeObserver reads it, and that catches the
+         SecurityException; there is no streaming.
+       WAKE_LOCK (Media3): needed only after Player.setWakeMode, which Hida must not call; playback
+         is foreground-only and keeps the screen on through the view, not a wake lock. -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove"/>
+  <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove"/>
+
+  <!--
+    allowBackup=false + backup / data extraction rules: no cloud backup, no adb backup, and on
+      Android 12+ no device-to-device transfer of any app file (allowBackup alone does not stop
+      D2D there).
+    usesCleartextTraffic=false: explicit; the network security config says the same for API 24+.
+    memtagMode=sync: hardware memory tagging on MTE phones (Pixel 8 and later). The APK has no
+      native library, so GrapheneOS would tag it by default; this also opts in on stock
+      Android where MTE is enabled. Ignored without MTE hardware.
+    allowNativeHeapPointerTagging=true: the platform default, stated so nobody turns it off.
+    hasFragileUserData=true: uninstalling shows the system's unticked "keep app data" box, so
+      an accidental uninstall need not destroy the vault. Left unticked, data and Keystore keys
+      are deleted as before.
+  -->
+  <!-- largeHeap: 2.2.0 could wrap its key with 256 MiB of Argon2id memory. That memory is Java heap
+       in this app (core/VaultKdf.kt), and a normal heap is too small to open such a vault. -->
+  <application
+      android:name=".HidaApplication"
+      android:largeHeap="true"
+      android:label="@string/app_name"
+      android:icon="@mipmap/ic_launcher"
+      android:roundIcon="@mipmap/ic_launcher_round"
+      android:theme="@style/Theme.Hida"
+      android:supportsRtl="true"
+      android:allowBackup="false"
+      android:fullBackupContent="@xml/secure_store_backup_rules"
+      android:dataExtractionRules="@xml/secure_store_data_extraction_rules"
+      android:usesCleartextTraffic="false"
+      android:networkSecurityConfig="@xml/network_security_config"
+      android:memtagMode="sync"
+      android:allowNativeHeapPointerTagging="true"
+      android:hasFragileUserData="true"
+      android:enableOnBackInvokedCallback="true"
+      tools:targetApi="31">
+    <!-- Videos come into the vault as they were recorded, not converted (res/xml/media_capabilities.xml). -->
+    <property android:name="android.media.PROPERTY_MEDIA_CAPABILITIES" android:resource="@xml/media_capabilities"/>
+
+    <!-- EmojiCompat's startup initializer looks for a downloadable emoji font provider, which is
+         Google Play services where installed. Hida needs none, so the lookup is removed.
+         The class comes in through other libraries at run time, which lint can't see. -->
+    <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" android:exported="false" tools:node="merge" tools:ignore="MissingClass">
+      <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" tools:node="remove"/>
+    </provider>
+
+    <!-- Decrypts vault media on demand for the in-app viewers (core/VaultMediaProvider.kt);
+         nothing decrypted is written to storage. Not exported: another app can read only the one
+         document Uri that "Open with" grants, until the vault locks. -->
+    <provider
+        android:name=".core.VaultMediaProvider"
+        android:authorities="${applicationId}.vaultmedia"
+        android:exported="false"
+        android:grantUriPermissions="true"/>
+
+    <!-- androidx.profileinstaller's receiver is exported (guarded by the DUMP permission) so adb
+         and benchmark tools can push or dump ART profiles. Nothing but the launcher aliases is
+         exported. The profile itself is still installed at startup by ProfileInstallerInitializer. -->
+    <receiver android:name="androidx.profileinstaller.ProfileInstallReceiver" tools:node="remove" tools:ignore="MissingClass"/>
+
+    <!-- The single activity. No intent filters and not exported: the launcher reaches it only
+         through the aliases below, and there is no deep link. Never disable it. -->
+    <activity
+        android:name=".MainActivity"
+        android:exported="false"
+        android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize|density|fontScale"/>
+
+    <!-- Default Hida icon. Exactly one alias is the enabled launcher (IconAliasSwitcher). -->
+    <activity-alias android:name=".HidaDefaultAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:label="@string/app_name" android:enabled="true" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+
+    <!-- App icon disguises, all disabled until chosen in Settings.
+         The three calculator disguises also carry APP_CALCULATOR, as the real calculators do
+         (AOSP ExactCalculator declares MAIN + LAUNCHER + APP_CALCULATOR), so another app's
+         "open the calculator" button (Intent.makeMainSelectorActivity(ACTION_MAIN,
+         CATEGORY_APP_CALCULATOR)) can open the disguise. It opens exactly what the launcher icon
+         opens: MainActivity stays unexported, it reads nothing from the intent, and the lock
+         screen and auto-lock apply as usual. A disabled alias answers nothing, and the default
+         Hida alias never has the category, so "Hida" never shows up as a calculator. -->
+    <activity-alias android:name=".CalculatorAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_calculator" android:roundIcon="@mipmap/ic_disguise_calculator" android:label="Calculator" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/><category android:name="android.intent.category.APP_CALCULATOR"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".WeatherAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_weather" android:roundIcon="@mipmap/ic_disguise_weather" android:label="Weather" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".NotesAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_notes" android:roundIcon="@mipmap/ic_disguise_notes" android:label="Keep Notes" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".ClockAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_clock" android:roundIcon="@mipmap/ic_disguise_clock" android:label="Clock" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".MusicAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_music" android:roundIcon="@mipmap/ic_disguise_music" android:label="YT Music" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".CalendarAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_calendar" android:roundIcon="@mipmap/ic_disguise_calendar" android:label="Calendar" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".MailAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_mail" android:roundIcon="@mipmap/ic_disguise_mail" android:label="Gmail" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".BrowserAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_browser" android:roundIcon="@mipmap/ic_disguise_browser" android:label="Chrome" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".CameraAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_camera" android:roundIcon="@mipmap/ic_disguise_camera" android:label="Camera" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".MapsAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_maps" android:roundIcon="@mipmap/ic_disguise_maps" android:label="Maps" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".PhoneAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_phone" android:roundIcon="@mipmap/ic_disguise_phone" android:label="Phone" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".ContactsAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_contacts" android:roundIcon="@mipmap/ic_disguise_contacts" android:label="Contacts" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".MessagesAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_messages" android:roundIcon="@mipmap/ic_disguise_messages" android:label="Messages" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".PlayStoreAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_playstore" android:roundIcon="@mipmap/ic_disguise_playstore" android:label="Play Store" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".DriveAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_drive" android:roundIcon="@mipmap/ic_disguise_drive" android:label="Drive" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".FilesAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_files" android:roundIcon="@mipmap/ic_disguise_files" android:label="Files" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".WalletAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_wallet" android:roundIcon="@mipmap/ic_disguise_wallet" android:label="Google Pay" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".BankingAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_banking" android:roundIcon="@mipmap/ic_disguise_banking" android:label="PayPal" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".ShoppingAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_shopping" android:roundIcon="@mipmap/ic_disguise_shopping" android:label="Amazon" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".VideosAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_videos" android:roundIcon="@mipmap/ic_disguise_videos" android:label="YouTube" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".ChatAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_chat" android:roundIcon="@mipmap/ic_disguise_chat" android:label="WhatsApp" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".PhotosAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_photos" android:roundIcon="@mipmap/ic_disguise_photos" android:label="Photos" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".SettingsAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_settings" android:roundIcon="@mipmap/ic_disguise_settings" android:label="Settings" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".NewsAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_news" android:roundIcon="@mipmap/ic_disguise_news" android:label="Google News" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".FitnessAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_fitness" android:roundIcon="@mipmap/ic_disguise_fitness" android:label="Google Fit" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".TranslateAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_translate" android:roundIcon="@mipmap/ic_disguise_translate" android:label="Google Translate" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".CalculatorMaterialAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_calculator_material" android:roundIcon="@mipmap/ic_disguise_calculator_material" android:label="Calculator" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/><category android:name="android.intent.category.APP_CALCULATOR"/></intent-filter>
+    </activity-alias>
+    <activity-alias android:name=".CalculatorIosAlias" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_disguise_calculator_ios" android:roundIcon="@mipmap/ic_disguise_calculator_ios" android:label="Calc" android:enabled="false" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/><category android:name="android.intent.category.APP_CALCULATOR"/></intent-filter>
+    </activity-alias>
+  </application>
+</manifest>

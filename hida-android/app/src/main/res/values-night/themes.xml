@@ -1,0 +1,10 @@
+<resources>
+  <style name="Theme.Hida" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/window_background</item>
+    <!-- The Recents card when there is no screenshot (FLAG_SECURE), and the frame shown on
+         return from Recents: the page colour too, not the platform grey. -->
+    <item name="android:colorBackground">@color/window_background</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+  </style>
+</resources>

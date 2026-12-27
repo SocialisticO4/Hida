@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From Android 14 on the calculator uses the phone's ready-made colours
+     (calculator/CalculatorTheme.kt), so the first frame does too. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:color="@android:color/system_surface_light" />
+</selector>

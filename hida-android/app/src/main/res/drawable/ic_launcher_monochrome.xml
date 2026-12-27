@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one-colour layer for themed icons (Android 13+): the padlock of Hida's own icon as a flat shape,
+     with the keyhole cut through. Same measures as tools/make_launcher_icon.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38.7 50V41A15.3 15.3 0 0 1 69.3 41V50H61.5V41A7.5 7.5 0 0 0 46.5 41V50Z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M43 47H65A9.2 9.2 0 0 1 74.2 56.2V69.8A9.2 9.2 0 0 1 65 79H43A9.2 9.2 0 0 1 33.8 69.8V56.2A9.2 9.2 0 0 1 43 47Z M51.9 63.72A4.1 4.1 0 1 1 56.1 63.72V66.8A2.1 2.1 0 0 1 51.9 66.8Z"/>
+</vector>

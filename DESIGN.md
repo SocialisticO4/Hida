@@ -1,438 +1,108 @@
----
-# Hida — Design System
-# Neobrutalist "cream paper & ink" vault identity
-# Android (API 26+), React Native / Expo 54, NativeWind
-#
-# Companion docs:
-#   • README.md         — project overview, build, publish
-#   • ARCHITECTURE.md   — RN/Kotlin module split, screen routing
-#   • ENCRYPTION.md     — cipher format, key wrap, threat model
-
-meta:
-  name: Hida
-  version: "2.0"
-  platform: Android
-  style: Neobrutalism
-  description: >
-    Private media vault disguised as a calculator. Hard-edged cream paper
-    aesthetic with literal offset shadows, thick ink borders, and
-    high-contrast typography. No gradients. No blur. No rounded softness.
-
-# ─────────────────────────────────────────
-# COLOR TOKENS
-# ─────────────────────────────────────────
-
-color:
-  # Light theme (default — "paper mode")
-  light:
-    bg:        { value: "#f5f1ea", description: "Cream paper — page background" }
-    surface:   { value: "#ffffff", description: "Card / sheet face" }
-    surface-2: { value: "#ebe5da", description: "Display / secondary surface" }
-    surface-3: { value: "#d9d2c4", description: "Function-key / tertiary surface" }
-    ink:       { value: "#16140f", description: "Primary text, borders, shadows" }
-    ink-2:     { value: "#6b6557", description: "Secondary text / subtitles" }
-    ink-3:     { value: "#9a9285", description: "Placeholder / disabled text" }
-    danger:    { value: "#c8463a", description: "Error states, destructive actions" }
-    shadow:    { value: "#16140f", description: "Hard-offset shadow plate" }
-    scrim:     { value: "rgba(22,20,15,0.55)", description: "Modal backdrop" }
-
-  # Dark theme
-  dark:
-    bg:        { value: "#0a0a0a", description: "Deep black page background" }
-    surface:   { value: "#161616", description: "Dark card face" }
-    surface-2: { value: "#1f1f1f", description: "Dark secondary surface" }
-    surface-3: { value: "#2a2a2a", description: "Dark tertiary surface" }
-    ink:       { value: "#f0ece2", description: "Warm white text / borders" }
-    ink-2:     { value: "#8a857a", description: "Muted text" }
-    ink-3:     { value: "#4a4842", description: "Placeholder / disabled text" }
-    danger:    { value: "#ff7a6e", description: "Softened danger for dark bg" }
-    shadow:    { value: "#000000", description: "Hard-offset shadow plate" }
-    scrim:     { value: "rgba(0,0,0,0.70)", description: "Modal backdrop" }
-
-  # Android platform (native splash + icon)
-  android:
-    splashBackground: { value: "#F5F1EA", description: "Splash screen — must match bg to avoid cold-start flash" }
-    iconBackground:   { value: "#F5F1EA", description: "Adaptive icon tile background" }
-    colorPrimary:     { value: "#16140F", description: "Android system primary (status bar tint)" }
-
-# ─────────────────────────────────────────
-# TYPOGRAPHY
-# ─────────────────────────────────────────
-
-typography:
-  fontFamily:
-    display: "Bricolage Grotesque"
-    sans:    "Space Grotesk"
-    mono:    "JetBrains Mono"
-
-  # Roles
-  roles:
-    display:
-      family:  "Bricolage Grotesque"
-      weight:  700
-      tracking: "-0.02em"
-      lineHeight: 1
-      usage: "Hero headlines, screen titles, PIN keys"
-    title:
-      family:  "Bricolage Grotesque"
-      weight:  700
-      tracking: "-0.01em"
-      usage: "Section headers, top-bar titles (22px)"
-    body:
-      family:  "Space Grotesk"
-      weight:  500
-      usage: "Body copy, settings rows, gallery captions"
-    button:
-      family:  "Space Grotesk"
-      weight:  700
-      size:    "16px"
-      usage: "All button labels"
-    input:
-      family:  "Space Grotesk"
-      weight:  500
-      size:    "15px"
-      usage: "Text field values"
-    meta:
-      family:  "JetBrains Mono"
-      size:    "10px"
-      tracking: "0.14em"
-      transform: uppercase
-      color:   "ink-2"
-      usage: "Section labels, tab badges, timestamps"
-
-  scale:
-    xs:   { size: "12px", lineHeight: "16px" }
-    sm:   { size: "14px", lineHeight: "20px" }
-    base: { size: "16px", lineHeight: "24px" }
-    lg:   { size: "18px", lineHeight: "26px" }
-    xl:   { size: "20px", lineHeight: "28px" }
-    2xl:  { size: "24px", lineHeight: "30px" }
-    3xl:  { size: "30px", lineHeight: "34px" }
-
-# ─────────────────────────────────────────
-# BORDER & RADIUS
-# ─────────────────────────────────────────
-
-border:
-  width:  "2px"
-  color:  "ink (theme-dependent)"
-  style:  solid
-  note: >
-    Every interactive surface carries a 2 px solid ink border.
-    This is non-negotiable — it is the defining visual signature.
-
-radius:
-  none: "0px"
-  sm:   "0px"
-  md:   "0px"
-  lg:   "0px"
-  xl:   "0px"
-  2xl:  "0px"
-  3xl:  "0px"
-  full: "9999px"
-  note: >
-    All radii collapse to 0 except `full` (pill shapes for gesture
-    indicator only). The neobrutalist contract is hard corners everywhere.
-
-# ─────────────────────────────────────────
-# SHADOW SYSTEM
-# ─────────────────────────────────────────
-
-shadow:
-  note: >
-    Shadows are literal offset plates — a solid rectangle placed behind the
-    face element. No blur. No spread. Zero softness. The offset creates the
-    illusion of depth through displacement alone.
-  card:     { offset: "4px 4px", blur: "0", spread: "0", color: "shadow token" }
-  iconBtn:  { offset: "3px 3px", blur: "0", spread: "0", color: "shadow token" }
-  modal:    { offset: "6px 6px", blur: "0", spread: "0", color: "shadow token" }
-  toggle:   { offset: "2px 2px", blur: "0", spread: "0", color: "shadow token" }
-  pressed:
-    card:    { offset: "2px 2px", blur: "0", spread: "0", color: "shadow token" }
-    iconBtn: { offset: "1px 1px", blur: "0", spread: "0", color: "shadow token" }
-  implementation: >
-    In React Native, the shadow plate is a sibling `View` absolutely positioned
-    behind the face, shifted right+down by the offset amount. The face then
-    animates (translate) on press to close the gap — making it appear to "sink"
-    into the shadow. The container reserves padding-right + padding-bottom equal
-    to the shadow offset so the plate never clips parent bounds.
-
-# ─────────────────────────────────────────
-# SPACING
-# ─────────────────────────────────────────
-
-spacing:
-  touchTarget:    "44px"   # Android minimum tap target
-  pagePadding:    "16px"   # horizontal page gutter
-  sectionLabel:   "16px 18px 8px"  # padding on JetBrains Mono section headers
-  cardPadding:    "16px"
-  modalPadding:   "20px"
-  topBar:         "10px 16px 6px"
-  buttonPadding:  "14px 18px"
-  inputPadding:   "12px 14px"
-  fabSize:        "56px"
-  emptyIconSize:  "72px"
-
-# ─────────────────────────────────────────
-# MOTION & ANIMATION
-# ─────────────────────────────────────────
-
-motion:
-  timing:
-    press:  { duration: "80ms",  easing: "ease-out quad", usage: "Button press translate" }
-    fast:   { duration: "150ms", easing: "ease",          usage: "Toggle knob, quick transitions" }
-    normal: { duration: "200ms", easing: "ease",          usage: "Theme color transitions, modals" }
-    slow:   { duration: "300ms", easing: "ease",          usage: "Slower reveals" }
-    shake:  { duration: "320ms", easing: "ease",          usage: "PIN error shake" }
-
-  keyframes:
-    fade:
-      from: { opacity: 0 }
-      to:   { opacity: 1 }
-      usage: "Scrim / overlay entrance (160ms)"
-    pop:
-      from: { transform: "scale(0.9)", opacity: 0 }
-      to:   { transform: "scale(1)",   opacity: 1 }
-      easing: "cubic-bezier(0.34, 1.56, 0.64, 1)"
-      duration: "200ms"
-      usage: "Modal entrance (elastic overshoot)"
-    shake:
-      keypoints:
-        "0%,100%": { transform: "translateX(0)" }
-        "25%":     { transform: "translateX(-8px)" }
-        "75%":     { transform: "translateX(8px)" }
-      duration: "320ms"
-      easing: "ease"
-      usage: "PIN mismatch error"
-
-  spring:
-    snappy:
-      damping: 20
-      stiffness: 300
-      note: "No bounce — navigation transitions"
-    responsive:
-      damping: 15
-      stiffness: 150
-      note: "Light bounce — FAB, selection mode"
-
-  press:
-    translate: "offset - pressedOffset px in both axes"
-    shadowShrink: "4→2 px (cards/buttons) | 3→1 px (icon buttons)"
-    duration: "80ms"
-    note: >
-      On pressIn the face slides into the shadow; on pressOut it springs back.
-      The shadow plate is static — only the face moves.
-
-# ─────────────────────────────────────────
-# COMPONENT TOKENS
-# ─────────────────────────────────────────
-
-components:
-  NeoSurface:
-    border:       "2px solid ink"
-    shadowOffset: 4
-    background:   "surface"
-    usage: "Static bordered tile — cards, PIN hero, empty-state icons"
-
-  NeoPressable:
-    border:              "2px solid ink"
-    shadowOffset:        4
-    pressedShadowOffset: 2
-    pressTranslate:      "2px"
-    haptic:              "light (default)"
-    disabledOpacity:     0.45
-    usage: "Base for all interactive neo surfaces"
-
-  NeoButton:
-    height:    "auto (paddingVertical 14px)"
-    width:     "100%"
-    font:      "SpaceGrotesk 16px 700"
-    variants:
-      primary:   { bg: "ink",     fg: "bg" }
-      secondary: { bg: "surface", fg: "ink" }
-      danger:    { bg: "danger",  fg: "#ffffff" }
-
-  NeoIconButton:
-    size:                "44×44px"
-    shadowOffset:        3
-    pressedShadowOffset: 1
-    pressTranslate:      "2px"
-    background:          "surface (default)"
-
-  NeoToggle:
-    size:        "46×26px"
-    border:      "2px solid ink"
-    knobSize:    "18×18px"
-    knobTravel:  "20px (left: 2→22)"
-    animation:   "150ms ease"
-    states:
-      off: { track: "bg",  knob: "ink" }
-      on:  { track: "ink", knob: "bg"  }
-
-  NeoTextField:
-    border:      "2px solid ink"
-    shadowOffset: 3
-    padding:     "10px 14px"
-    font:        "SpaceGrotesk 15px 500"
-    placeholder: "ink-3"
-
-  Tab:
-    border:       "2px solid ink"
-    shadowOffset: "3px"
-    padding:      "10px 8px"
-    font:         "SpaceGrotesk 12px 700 uppercase, 0.04em tracking"
-    shadowActive: "3px"
-    states:
-      default: { bg: "surface", fg: "ink" }
-      active:  { bg: "ink",    fg: "bg"  }
-    pressTranslate: "2px | shadow → 1px"
-
-  BottomNav:
-    border:    "2px solid ink (top rule)"
-    background: "bg"
-    items:
-      border:      "2px solid ink"
-      shadowOffset: "3px"
-      padding:     "8px 4px 6px"
-      font:        "SpaceGrotesk 11px 700 uppercase 0.04em"
-      states:
-        default: { bg: "surface", fg: "ink" }
-        active:  { bg: "ink",    fg: "bg"  }
-
-  FAB:
-    size:         "56×56px"
-    border:       "2px solid ink"
-    background:   "ink"
-    color:        "bg"
-    shadowOffset: "4px"
-    position:     "absolute, right 18px, bottom 88px"
-    pressTranslate: "2px | shadow → 2px"
-
-  Modal:
-    border:       "2px solid ink"
-    shadowOffset: "6px"
-    background:   "surface"
-    padding:      "20px"
-    animation:    "pop 200ms cubic-bezier(0.34,1.56,0.64,1)"
-    scrim:
-      light: "rgba(22,20,15,0.55)"
-      dark:  "rgba(0,0,0,0.70)"
-    scrimAnimation: "fade 160ms ease"
-
-  SectionLabel:
-    font:      "JetBrains Mono 10px uppercase"
-    tracking:  "0.18em"
-    color:     "ink-2"
-    padding:   "16px 18px 8px"
-
-  TopBar:
-    padding:     "10px 16px 6px"
-    titleFont:   "Bricolage Grotesque 22px 700 -0.01em"
-    gap:         "12px"
-
-  PINKeypad:
-    keySize:      "height 60px"
-    keyFont:      "Bricolage Grotesque 22px 700"
-    keyShadow:    "4px"
-    keyGrid:      "3 columns, 10px gap"
-    dotSize:      "14×14px"
-    dotBorder:    "2px solid ink"
-    dotFilled:    "bg: ink"
-    dotEmpty:     "bg: bg"
-    dotAnimation: "120ms ease"
-    errorColor:   "danger"
-    shakeAnimation: "shake 320ms ease"
-
-  EmptyState:
-    iconBox:   "72×72px, 2px border, 4px shadow"
-    titleFont: "Bricolage Grotesque 18px 700"
-    subFont:   "13px 500, color: ink-2"
-    gap:       "12px"
-
-# ─────────────────────────────────────────
-# APP ICON
-# ─────────────────────────────────────────
-
-appIcon:
-  foreground:
-    glyph:    "Lock (closed padlock)"
-    fill:     "#16140F"
-    viewbox:  "108×108dp"
-    note: "Standard lock SVG scaled 2× and centered in the 108dp adaptive icon viewport"
-  background:
-    color:    "#F5F1EA"
-    note: "Cream tile — matches splash background for seamless cold-start"
-  disguiseAliases:
-    count: 28
-    examples: ["Calculator", "Weather", "Phone", "Clock", "Notes", "Music", "Calendar", "Mail", "Browser", "Camera", "Maps", "Contacts", "Messages", "Play Store", "Drive", "Files", "Wallet", "Banking", "Shopping", "Videos", "Chat", "Photos", "Settings", "News", "Fitness", "Translate"]
-    default: "HidaDefaultAlias (lock glyph)"
-
----
-
-## Visual Identity
-
-Hida presents itself as an unremarkable calculator. Its visual language is built on a single metaphor: **ink on cream paper**. Every surface, border, and shadow is derived from that palette. There are no gradients, no blur effects, no transparency beyond scrim overlays, and no border radius except for the gesture-bar pill.
-
-### The Neobrutalist Contract
-
-The design system enforces three invariants with no exceptions:
-
-1. **Every interactive surface has a 2 px solid ink border.** Cards, buttons, inputs, tabs, toggles, the FAB — all carry this border. It is the connective tissue of the design.
-2. **Shadows are literal offset plates.** A shadow is a solid rectangle the same color as the ink, placed exactly 4 px (or 3 px, or 6 px) to the bottom-right of the face element. No blur. No diffusion. The offset is the shadow.
-3. **All corners are square.** `border-radius: 0` everywhere except `full` (9999 px) for the single gesture indicator pill.
-
-### Press Interaction
-
-When the user taps a button, the face element physically slides into its shadow over 80 ms (`Easing.out(Easing.quad)`). The shadow plate is static — only the face moves. On release, it slides back. This creates the sensation of pressing a physical rubber stamp. The animation is fast enough to feel instantaneous on a keystroke, but slow enough to register tactility.
-
-Shadow compression on press:
-- Cards and primary buttons: 4 px → 2 px (2 px travel)
-- Icon buttons: 3 px → 1 px (2 px travel)
-
-### Color Philosophy
-
-The cream paper (`#f5f1ea`) is not white. It is warm, slightly yellow-gray — the color of an aged index card. Paired with the near-black ink (`#16140f`), the contrast is high without being harsh. Secondary text (`ink-2: #6b6557`) is a warm brown-gray, not a neutral gray, to stay within the paper metaphor. Danger (`#c8463a`) is a brick red — present but not screaming.
-
-In dark mode, the palette inverts to a deep black base (`#0a0a0a`) with warm off-white ink (`#f0ece2`). The warmth is preserved — this is not a cold blue-gray dark mode. Shadow becomes pure black (`#000000`); the scrim deepens from 55 % to 70 %.
-
-### Typography Hierarchy
-
-Three fonts, three roles:
-
-- **Bricolage Grotesque** (display weight 700) anchors every headline, screen title, and PIN numeral. Tightly tracked (`-0.02em`), compressed line-height (`1`). It has presence without shouting.
-- **Space Grotesk** (weights 500–700) handles all body copy, button labels, and field values. It is geometric but slightly humanist — practical and legible at small sizes.
-- **JetBrains Mono** appears only on section labels and metadata. Always uppercase, always 10 px, always `0.14–0.18 em` tracking. It signals "system" — configuration, not content.
-
-### Screen Roles
-
-**Calculator (lock screen):** Native Jetpack Compose, not subject to the JS design system. Its visual character (cream, ink borders, hard buttons) is the original from which the JS system was derived — they must stay visually consistent even though they are separate implementations.
-
-**Welcome / onboarding:** Minimal single-screen hero. "Hida." in Bricolage Grotesque display size. The PIN creation step shows dots that grow in count as the user sets a longer PIN (4–10 digits). Error shake is the `shake` keyframe — 320 ms horizontal oscillation ±8 px.
-
-**Gallery (vault):** Top bar with Settings and Lock icon buttons (44 px NeoIconButton). Four segmented tabs (Photos / Videos / Audio / Docs), each a NeoTab that inverts ink/bg when active. Square-framed grid via FlashList. FAB at bottom-right for import. Empty state uses a 72 px icon box with a 4 px shadow.
-
-**Settings:** Single-page, no scroll. Sections divided by JetBrains Mono section labels with 0.18 em tracking. Rows alternate NeoSurface and plain backgrounds. Modals slide in with the `pop` animation (elastic overshoot via `cubic-bezier(0.34,1.56,0.64,1)`).
-
-**Media viewers (image, video):** Deliberately black — ink-dark background for immersive viewing. Chrome elements (motion FAB, control bar) use neo tokens for borders and shadows but float over the dark canvas.
-
-**Audio player:** Full neo reskin — cream background, ink borders, waveform placeholder, neo controls.
-
-**Doc viewer:** Cream background for text docs; large neo card surface for unsupported binary types.
-
-### Spacing Rationale
-
-The design uses a loose 8 px grid with key exceptions. Page gutter is 16 px. Card padding is 16 px. Modal padding is 20 px. Section labels carry asymmetric padding (16 px top, 18 px sides, 8 px bottom) to optically balance the uppercase JetBrains Mono against the section below. Touch targets are anchored at 44 px (Android accessibility minimum).
-
-### Android Integration
-
-The splash screen background is `#F5F1EA` — cream, not white, not black. This prevents the dark-flash artifact that appears when a white or black splash transitions to a cream app background. The adaptive icon uses the same cream tile so the launcher icon and the app feel continuous.
-
-`FLAG_SECURE` is set on the Activity, so the OS screenshot API returns a solid black image. This is intentional — the vault must not leak thumbnails to the recents screen or screenshot tools.
-
-### Theme Switching
-
-The theme is persisted natively (EncryptedSharedPreferences) and resolved before the first JS frame via `getThemeMode()` / `getSystemNightMode()`. This ensures the status bar, Stack screen backgrounds, and all neo surfaces show the correct palette immediately — no flash of the wrong theme on launch. The user can choose Light, Dark, or System in Settings.
-
----
-
-[← Back to README](./README.md) · [Architecture →](./ARCHITECTURE.md) · [Encryption →](./ENCRYPTION.md)
+# Hida Android design
+
+Native Material 3 Expressive, the Google style, on every screen. The unlock screen is a calculator that looks and behaves like Google Calculator; everything behind it is a quiet, private file vault. The earlier cream-and-ink neobrutalist look is gone, with its fonts and "Neo" components.
+
+Source of truth in code (`hida-android/app/src/main/java/app/hida/vault/`): `ui/theme/Theme.kt` (colour, shape, haptics), `ui/components/` (shared pieces), `calculator/` (the calculator), `ui/screens/` (the screens).
+
+## Theme
+`MaterialExpressiveTheme` (Compose Material 3 1.5, the latest stable) with `MotionScheme.expressive()`, the system typeface through Material's type roles, and 8 / 12 / 16 / 24 / 28 dp corners.
+
+The vault's colours are Android's own wallpaper scheme (`dynamicDarkColorScheme`) on Android 12 and later, and otherwise the 2021 scheme of the colour picked under Settings → Appearance (`Accent`, a calm blue #4A7AB5 at first; `accentScheme`). Soft is the tonal-spot recipe, Bright the vibrant one and Neutral the grey one (`ColorStrength`); the four mixes use the expressive one. `ContrastTest` reads every colour at every strength in light, dark and pure black. The 2025 recipe gave a greyer accent and with it a grey bottom bar. The calculator is the exception: Google Calculator on a Galaxy shows the 2025 scheme of the phone's accent (page #0C0E12, digits #21262D, operators #2F3D4B, AC #395571, equals #E1DCFF in dark), so it builds that itself (`ui/theme/SeedColorScheme.kt`, with `com.materialkolor:material-color-utilities`, pure Kotlin). Never write a hex colour in a screen: screens name Material roles.
+
+The calculator follows the wallpaper as Google Calculator does, whatever colour and font the vault has, because the real app has no such settings (`calculator/CalculatorTheme.kt`). It also follows the phone's colour style: Google's app shows the calm tonal-spot recipe on the Galaxy above and the stronger vibrant one on Pixels set to it. Android has no call that names the style, so `ui/theme/PhoneColors.kt` reads it back from the strength of the three `system_accent` palettes. Before Android 12 the calculator uses the Play Store pictures' colours (vibrant, #6371C4). `@color/window_background` follows the same palette on Android 12 and later (`res/color-v31`, `res/color-night-v31`).
+
+Light, Dark or System default. The choice is also handed to the system (`applyAppNightMode`), so the next launch's splash already matches. Pure black (on unless it is switched off, dark only) turns the page and the lowest containers black and keeps rows, cards, dialogs and menus lifted so their edges still show.
+
+**Appearance** (Settings → Appearance, `ThemeSettings`, after the Customizations of Essentials by sameerasw) holds everything the owner of the phone can change: theme, colour and its strength, pure black; blur and tab names in the bottom bar; the phone's font instead of Google Sans Flex; the ripple and the motion blur; vibration off, on or stronger. `ThemeSettings()` is the approved look, so a new option starts as what was there before it. Every change goes through `AppState.restyle`, which stores it, or in the decoy keeps it until the next lock and never stores it. The bottom bar stays over this page, so its options can be seen working.
+
+**Shape and motion** come from Material. Every key and button tightens its corners while pressed: Material's own buttons through `shapes = …Defaults.shapes()`, everything Hida draws itself through `rememberPressShape` (`ui/components/PressShape.kt`). Toggles (shuffle, repeat) go from round to square while on. Animations use the theme's `motionScheme` specs, spatial ones for anything that moves or changes size, effects ones for fades. Timed steps are left only where the timing is the point: the calculator's measured times, the gallery-to-Settings fade that keeps the bar from blinking, the PIN dot's quick tap and double-tap zoom.
+
+**Launcher icon.** Hida's own icon is a padlock in graphite smoked glass on an ivory tile: a dense body, a thinner shackle behind it, light from straight above. `tools/make_launcher_icon.py` draws it. The whole picture is the adaptive icon's background layer, because glass that bends its background can't be split in two. Themed icons use the flat padlock in `ic_launcher_monochrome`. Android 8 is the oldest supported version, so there are no other bitmap sizes.
+
+Two kinds of page:
+- **Front pages** (calculator, keypad and passphrase unlock, first run) sit on Material's own `surface` tone (`frontPageColor`: `surfaceDim` in dark, `surfaceBright` in light), the colour the window and the system splash open with (`@color/window_background`), so nothing changes colour between tapping the icon and the first frame. Keys on them are `surfaceContainerHighest`.
+- **Vault pages** (gallery, Settings and its pages) sit on `surfaceContainer`, with every row and card on `surfaceBright` one step above (`segmentContainerColor`).
+
+The photo and video viewers are black with white controls whatever the theme (`ViewerColors`).
+
+## The calculator
+Matches Google Calculator 10.0 as measured on pictures of it taken on a phone in December 2026 (version 9.3 before that). Sizes, times, names and conversion figures were also looked up in the installed app; no code, picture, sound or font of it is used. Where the app's own figures and the phone's pictures differ, the pictures win. Light mode and landscape are measured on the same phone; tablets are not compared with a picture. Currency is Hida's own: Google's app on that phone has none.
+
+- **Colours** are the phone's own: on Android 14 and later the ready-made role colours (`system_primary_container_dark` and so on), as Google's version 10 uses them; on Android 12 and 13 the same roles worked out from the wallpaper palette; before that the Play Store pictures' indigo. The vault's "Colours from wallpaper" and "Pure black" switches do not reach the calculator: Google's has neither.
+
+- **Layout** by fractions of the height under the status bar: toolbar to 0.083, display to 0.43, mode buttons to 0.5, keys to the bottom edge (above the navigation area). With the scientific keys open all eight rows are equal. History pulled part-way: 0.22 / 0.57 / 0.64; fully open: the keys are pushed off screen. The scientific keys move in 200 ms (ease-in), growing without a fade; the history moves in 300 ms.
+- **Speed**: a key press may only recompose the display, and an animation nothing: positions are read while laying out (`band`), key labels are set once and scaled (`scaledToKey`), press shapes are drawn. The display's lines are set in type once, at their largest size, and drawn scaled; the digits of an answer are worked out in the background before it is shown. `baseline-prof.txt` has the calculator compiled ahead of use.
+- **Mode buttons**, 48 dp: 123, fx and the converter, which shows its category while it is on. The calculator always opens on 123, where = also tries a PIN; so does fx. In the converter = never does: people press it after bare amounts, and wrong tries are counted.
+- **Converter**: 15 categories in Google's order, exact factors, 10 significant digits, cut off rather than rounded as Google does (money is rounded to the cent). Search looks through every category. It has an amount of its own, apart from the sum on 123 and fx, which goes when another category is picked. A sum there goes into the history as "5 m" over "16.4041994750656167979 ft", and picking it brings its units back; a bare amount does not. A year is 365 days and a therm 105.5 MJ, as Google has them. Currency rates come from a public daily list; the last one is kept, its age stands under the amount, and Settings → Internet stops the fetching.
+- **Keys** are round (pills when wider than tall), 4 dp apart and 4 dp from the edges, 2 dp under the last row. A pressed key or mode button keeps its shape and lights up from the finger: 20 % white in the dark, 12 % black in the light, for at least 225 ms and gone 150 ms later. The vibration (a keyboard tap) comes as the finger lands, the action as it lifts. Roles: AC `primaryContainer`; operators, brackets, percent and the scientific keys `secondaryContainer`; digits, point and delete `surfaceContainerHighest`; equals `tertiary`. Labels are sized from the key (a digit's cap height is about 35 % of the key's shorter side), in dp, so they do not follow the font-size setting, as in the real app.
+- **Standard pad**, 4 x 5: AC ( ) % ÷ / 7 8 9 × / 4 5 6 − / 1 2 3 + / 0 . ⌫ =. **Scientific pad**, 4 x 3: √ π ^ ! / Rad sin cos tan / Inv e ln log; Inv swaps in x², sin⁻¹, cos⁻¹, tan⁻¹, eˣ, 10ˣ; the Rad / Deg key names the mode it switches to.
+- **Display**: the formula auto-sizes from 80 dp down to 28 dp and then scrolls, with a blinking cursor at its end; the live result sits under it in `tertiary`, 36 dp down to 20 dp. On = the answer takes the formula's place in `tertiary` at once; neither = nor AC moves anything. In windows under 500 dp high the display is one line without a live result. Long answers scroll sideways through as many digits as exist; an exponent is drawn at 75 % alpha. Errors use the real wording ("Can't divide by 0", "Keep it real", "0⁰ is ambiguous", "Domain error", "Value too large", "Can't calculate").
+- **History** pulls down from the display or opens from the toolbar button: newest at the foot, a heading per day, a sum and its answer both 22 sp, tap to put a calculation back, long-press to copy its formula. "No History" under an icon when empty. Kept in memory only.
+- **Long-press**: on an answer MS, M+, M−, Copy; on the formula MR, Paste.
+- **Overflow menu**: Clear history (with "Clear history and memory?"), Choose theme (Light / Dark / System default), Privacy Policy, Help; while converting money, Refresh exchange rate too. Privacy Policy and Help open Google's pages in the browser, to match Google's own calculator: the policy's address is the one in Google's app, and since its Help is a Play services screen without an address, ours is Google's help page for the calculator. Hida's own privacy and help texts are under Settings → About. Send feedback is left out: it would need an account, and a dead item gives more away than a missing one.
+- **Spoken names** for every key as in the real app (all clear, multiply, square root, switch to radians, show inverse functions, ...).
+- **Landscape**: toolbar to 0.16, display to 0.384, mode buttons to 0.52, keys from 0.53. The standard pad is 5 x 4 (7 8 9 AC × / 4 5 6 ( ) − / 1 2 3 % + / 0 . ⌫ ÷ =) over the full width; fx puts the scientific pad, 3 x 4, on the left 36.8 %. The converter is one line: unit, amount, swap, unit, amount. Digits, AC and % are set smaller than upright, the operators hardly. On tablets the pads share the width half and half and the standard pad keeps its upright order.
+- **Maths** is a Kotlin port of AOSP's ExactCalculator and its constructive-reals library (`calculator/engine`, `calculator/creals`, Apache 2.0; notices in Settings → About → Licences), so results are exact and match digit for digit. Percent follows the Google app: 50 + 10% is 55.
+- **Nothing on this screen names the vault.** = on a whole number of 4 to 128 digits is checked as a PIN off the main thread; a wrong one does what = on a bare number does in any calculator, nothing. With biometric unlock on, touching and holding = asks for it, so the menu stays a calculator's. After three wrong tries in a row nothing is checked for a while, and the calculator says nothing about it: a notice about attempts would give it away. Settings → Unlock screen explains the wait.
+
+## Navigation
+Gallery, Audio, Document and Settings sit in a floating capsule over the foot of the page (`FloatingNavBar`), which runs on under it. A lens rests behind the open destination; it slides to a tap, can be picked up and dragged along the bar (ticking at each destination) and settles with a spring. All places in the bar, and the lens over them, are equally wide, whatever their names; where the longest name does not fit, all names get smaller together (`fittedLabelStyle`). A second tap on the open destination returns the page to its top. Its glass is Hida's own: a thick polished slab whose rounded edge draws the page out and mirrors it, with a rim lit from the upper left, a soft and a close shadow, and the open destination as a second, grey piece of glass set on it. It darkens bright pictures and lifts dark ones just enough for the names to stay readable (`GlassNavBarTest`). The page shows through it: liquid glass on Android 13 and later, a blur on Android 12, and a nearly opaque tint only where `GlassPolicy` finds a phone short of memory, saving power, very hot, or with blurs switched off. Over photos the glass is clear; over lists and Settings it is frosted, so no text is read behind the bar's own. Its symbols are Rune Icons (Apache 2.0) in the set's outline style, lines 2 wide on a grid of 24, and for Audio, which that set lacks, Lucide's music note on the same grid (`outline` in `Icons.kt`); empty pages use the same ones. The bar has no accent colour, as Apple advises over photos: every symbol and name is `onSurface`, the open one too, and the lens is a neutral grey. The gallery draws the bar on its page and Settings on its own; the two pages cross-fade in place so the bar never blinks. For the length of that fade there are two bars, so they share one lens (`BarMotion`), which moves on after the page it was tapped on is gone; with a lens each, a second highlight trailed behind the first (`SharedLensTest`). Detail pages and viewers have no bar, except Appearance.
+
+While files are being chosen the same glass holds Move, Move out, Rename and Delete instead (`GlassToolbar`), in the same place, size and outline; the two cross-fade without moving.
+
+A sideways swipe on the page opens the section beside the open one, in the bar's order, Settings included (`Modifier.sectionSwipe`). The page follows the finger at half its speed and hardly at all past the first and last section; the new section glides in from its side while the bar's lens moves over. The page's own gestures come first: scrolling, pinching the grid, and a long press that sweeps over files keep their fingers, and there is no swipe while files are being chosen or a search is open. The bar lies over the page, so a finger on it only moves the lens (`SwipeAndCopyTest`).
+
+Back is predictive (`rememberBackSwipe`, `Modifier.predictiveBack`): while the swipe is held the page shrinks toward the far side with rounded corners; letting go early springs it back. Locking and unlocking cut straight over with no animation, so nothing of the vault lingers and the lock screen never animates in.
+
+## Layout
+**Page titles** (`PullHeader`): a page the bottom bar already names has no title. Gallery, Audio and Document show only their buttons at the top, and Settings, which has none, starts right under the status bar. Pulled down at the page's top the name comes out large in the middle, in the accent, wider and heavier the further it is pulled (the font's own axes, `TitleFaces`, after Essentials by sameerasw), ticks at the end of the pull and springs back when let go. Folders and Settings' own pages are not in the bar, so their name stands in the top bar beside the way back, and comes out the same way. TalkBack hears every page's name as it opens (`paneTitle`). In a window under 480 dp high nothing pulls out. Choosing files puts "2 selected" in the same bar, so nothing on the page moves. No page says how many files it holds. The viewers and the PIN pages keep the small `HidaTopBar`.
+
+**Hida's mark** (`VaultMark`): the launcher icon's padlock of smoked glass (`vault_padlock.webp`, cut out of the drawing `tools/make_launcher_icon.py` makes) on a white Material shape, white in the dark as well. It is on the first-run pages, the keypad's page and About. The accent colour is never used for it. On About it is the dial of a safe: a finger drawn across it turns it with a tick for each notch, it coasts when let go, and a tap gives it its next shape. Left alone it is still, so the page draws no frames of its own.
+
+16 dp screen margins, 20 dp between groups. Lists are Material 3 Expressive segmented lists (`SegmentedGroup`: each row its own surface, 2 dp apart, 24 dp outer and 4 dp inner corners, rounding off while pressed) with a round 40 dp badge per row, pastel with a deep symbol, in a colour of its own (`IconHue`, as in Essentials; each hue is turned a little towards the theme's accent). Rows of a menu or a sheet have a plain 24 dp icon in the accent. A row whose switch is on takes on some of the accent container. A setting is one line: icon, name, and one value or switch; its explanation lives on its detail page, not under its name. A switch has such a page too (`SwitchPages.kt`): a fine line parts the switch, which flips it, from the rest of the row, which opens the page (`SwitchPageRow`). The page says in a sentence what the switch does, repeats it, and adds at most two short notes; Biometric unlock's is where people learn to touch and hold = on the calculator, which itself shows no sign of it. The decoy shows the same pages, so they never mention what the decoy leaves out. A single choice is a list of `RadioRow`s on a detail page, or where a few short words say it all, connected buttons on the row itself (`ChoiceRow`). Switches carry a tick in the thumb while on. Full-width actions are `WideButton`s; confirmations are `ConfirmDialog`s. Touch targets are 48 dp or more. Pages keep clear of the camera cut-out, the status bar, the gesture bar and the floating bar.
+
+## Screens
+- **First run**: four steps under a row of step dots: what Hida is, how it opens (Calculator or Keypad), the PIN (typed twice on Hida's own pad; or a passphrase on Hida's own keyboard), biometric unlock. The mark stays above the steps while they change: it takes another shape and size on each, large where a step greets and small where it needs the page, and becomes a fingerprint on the last. On the first step four chips lock one after another.
+- **Keypad and passphrase unlock**: the mark, "Enter PIN", one dot that pulses as digits land (never a count of them), the pad, and a fingerprint button when biometric unlock is on (above the keyboard for a passphrase, below the pad for a PIN). A wrong entry shakes the keys.
+- **Settings**: a card that says the vault is open and when it locks itself, with Lock now and a way to the auto-lock time (`VaultCard`); the number of files in large figures, their size and their kinds, only when there are any, so the decoy looks like any empty vault; then Security (change PIN, decoy PIN, unlock screen, auto-lock, biometric unlock, erase after wrong tries), Privacy (app icon, block screenshots, hide from recent apps, internet), Look and sound (Appearance, sounds), Erase vault, About. In the decoy the PIN rows are absent and nothing is saved; what is picked there holds until the next lock, blocking screenshots and hiding from recent apps included, because a switch that jumps back or does nothing would give it away.
+- **About** (`AboutPage.kt`): the mark and the name on the bare page, larger than anything else in Settings, with the version under them; then what a vault's owner should know, one line each under a title (`FactRow`, which looks like a setting but does not answer to a finger): files are encrypted, they stay here, a forgotten PIN can't be reset; then Hida's own help and privacy texts, which the calculator's menu does not lead to, and the licences. It does not say which disguise is in use; Settings' App icon row does.. From 560 dp of width the mark stands beside the rows. In the decoy it always says PIN, never passphrase.
+- **Gallery and viewers**: see ARCHITECTURE.md. Search and find-in-PDF fields are capsules. Previous, play and next in the audio player are one Material button group, so the pressed key widens and its neighbours give way; shuffle, speed and repeat sit under it. The seek bar has Material's upright handle, which grows while held.
+
+## Finish
+The small rules every vault screen keeps (from the reading list at desengs.com, checked against this app in December 2026):
+
+- **Corners share a centre.** An outer corner is the inner one plus the space between them: a chosen photo (12 dp) steps in by 10 dp inside a frame of 22 dp; a folder's cover is 16 dp inside a card of 28 dp with 12 dp around it.
+- **Pictures have an edge**: a neutral hairline at 10 %, so a dark photo does not run into the black page.
+- **While files are chosen** every row and tile shows a ring or a tick, and what can't be chosen (folders) stands back.
+- **Words.** Curly quotes and apostrophes (`WordsTest` checks). A question names the file, or counts them, and says first what changes. A problem says what failed and what to do next, never the machinery ("decoder", "renderer"). An effect that is off by itself says why (`GlassPolicy.trouble`). Red is for something that went wrong, not for information.
+- **Lines.** Headings and short centred texts use `balanced()`, so no word is left alone. File names lose their middle, never their extension. Numbers that change on screen have digits of one width (`tabular()`, `tabularDigits()`).
+- **Room.** A dialog's words scroll and its buttons stay (`DialogShell`). On a phone on its side the PIN's prompt stands beside its keys, and a name dialog puts its buttons beside the title. What is typed gets its room before the title does: the line loses its label there, and what is wrong with a name takes the title's place. The folders over a grid become low cards without titles, so a row of pictures shows whole. At 1.3 times the text size and up, what stood beside a name goes under it (`TightRoomTest`).
+- **One size, one place** (`EvenSizesTest`). Every PIN pad has keys of `PinKeyHeight` and stands 24 dp above the foot. The letter keyboard has the size of the phone's own (see Keyboard). A file's name has the same size and place in every viewer (`HidaTopBar(fileName = true)`, `ViewerTopBar`). In a grid of files the names stand on one line, with a picture above them or without. Two app icons with one name have a second line that tells them apart.
+- **Nothing covers a button.** The add button rises above a message that would reach it (`Toaster.lift`), and a message rises above Undo.
+- **Time and motion.** A message stays 4 s, longer if it is longer, 10 s at most. Nothing grows from nothing: things that appear start at 90 % or more of their size.
+
+## Keyboard
+Names, searches and passphrases are typed on Hida's own letter keyboard (`SecretKeyboard`), so no keyboard app learns them. It stands where the phone's own keyboard stands, from edge to edge and down to the foot of the window, and is **as tall as that one**.
+
+- **Its size** comes from the phone, with no question and no setup (`PhoneKeyboard`). Android tells an app how tall the keyboard is only by making room for it. So once per start and window shape (upright, sideways, unfolded), a moment after a vault page or the first-run page has come to rest, Hida asks for the keyboard with a field of one clear pixel, reads the height the keyboard is about to have (`controlWindowInsetsAnimation`, Android 11 and later) and sends it away before it is drawn. A slow phone's keyboard can come after the two seconds Android waits, so Hida goes on asking for up to ten. The height is stored, and a new one counts the next time a keyboard opens. Before the first answer, and before Android 11, `suggestedKeyboardHeight` fits the screen. A keyboard that the calculator's unit search brings up is measured too. Floating keyboards, split screen, a real keyboard and TalkBack are left out.
+- **Nothing may move while it asks**, so vault pages keep clear of `screenEdges` and never of Compose's `safeDrawing`, which has the phone's keyboard in it.
+- **Its keys** are where the phone's keyboard has them (measured on Samsung's; `KeyboardPlan`, `KeyGrid`): ten columns, a slightly lower row of digits, four rows, 48 dp free at the foot with a button that puts the keyboard away, and where the phone has its toolbar a strip of the signs that names and passphrases need most. A lower keyboard gives up first the strip, then the row of digits. Every sign of a plain keyboard can be typed without holding a key (`SecretKeyboardTest`), because a PDF's password may have any of them.
+- **Touch.** A key answers as the finger lands. A touch between two keys counts for the nearer one, a finger can slide to another key, and the next finger may land before the last one is up. A held letter types the sign in its corner, held delete goes on, two quick taps on shift lock the capitals. The letter is shown large above the finger, except while a secret is hidden.
+- The confirm key has a symbol for what it does (search, next, tick, open padlock) and its words for TalkBack. Letters go with the key's size, not with the phone's font size, and from left to right in every language.
+- The PIN pad is not part of this: it keeps its own size and place.
+
+## Behaviour
+Secrets are never typed on the system keyboard: `PinPad` and `SecretKeyboard` are Hida's own. The field that measures the phone's keyboard takes no text. Every dialog, menu and popup is a separate window and takes `SecurePolicy`. Messages are drawn inside the app (`Toaster`), never as system toasts.
+
+Text in a document and the values on the details sheet can be selected with a long press (`SelectableText`); "Copy all" in the document's menu takes the whole text, up to 200,000 characters. Copied text leaves the vault, so it goes through `copyFromVault`, which marks it as sensitive. The menu over a selection offers only Copy and Select all (Copy all in a document), never other apps' entries, and Compose's smart selection, which shows the text to the phone's text classifier, is off (`HidaApplication`).
+
+Two moving effects come from Essentials (its shaders, adapted; MIT notice in the licences), Android 13 and later. The ripple (`Wave`) runs over the page from the finger that opened the add menu or the search, or picked a colour, theme or app icon; the bar and the buttons float still above it, and the lock screens have none. Motion blur (`scrollBlur`) draws a list out along its way while it scrolls, and a section while it is swiped (`sectionSwipe`); at rest it draws no effect and asks for no frames. Neither may cost frames. Both change only layers, never the composition. A blurred page is drawn at half or a third of its length along its way and stretched back, so the chip fills and blurs that many times fewer pixels. `GlassPolicy.able` says which phones may try them, and `EffectBudget` watches the frames while they run: when too many are really missed because of the graphics chip, it goes to a lighter blur and then to none, and tries again after a pause. How long the chip works is no measure by itself, since it lowers its clock until it just makes it. For measuring, a debug or `-PspeedCheck` build with `adb shell setprop debug.hida.effects always` never steps down. Photos in the viewer are never blurred.
+
+Haptics (`rememberHaptics()`), all through the system's touch-feedback setting and the choice under Appearance: `press` for every key, tap and switch; `select` for a tab, radio or tile; `confirm` when something succeeds (unlocked, saved); `error` (the system's double buzz) for a wrong PIN or a refusal; `heavy` (the phone's long-press effect) for lock, long-press and destructive confirms; the bar's lens ticks as it is dragged and lands with a tap. One touch plays one effect, since a second one cuts the first off: a component that vibrates by itself (`IconAction`, `WideButton`, `MenuRow`, `DialogButton`, `ToolbarItem`) takes `heavy` or `destructive` instead of a second call in its `onClick`.
+
+Stronger plays Hida's own pulses (`StrongPulse`, Android 13 and later). On a recent Samsung Galaxy the phone's own effect runs for 137 ms and a click at full strength for only 45 ms, so each pulse runs longer than 137 ms: 45 ms (a choice) to 130 ms (`heavy`) at full strength, then a fade, and two hits for an outcome. Choices in quick succession, such as pages passing by, are short ticks, or they would run into one buzz. Off silences what Compose vibrates by itself as well. Picking a strength plays it, and the row says so when touch vibration is off in the phone's own settings.
+
+Words are sentence case, short and plain. Sounds are optional and off the main path.
+
+## Review boundary
+A phone 384 dp wide at font scale 1.15, in light, dark and pure black, is the visual authority, next to the real Google Calculator for the unlock screen. Release builds block screenshots until Settings → Block screenshots is turned off; the debug twin starts with it off.

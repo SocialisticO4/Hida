@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Resources the code looks up by name (Resources.getIdentifier), kept through resource shrinking:
+   - the three sounds (ui/nav/AppState.kt, Sounds);
+   - the disguise mipmaps (disguise/LauncherDisguiseBranding.kt). The manifest's aliases reference
+     them too; listed so the lookup never depends on that.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/tap,@raw/unlock,@raw/error,@mipmap/ic_launcher,@mipmap/ic_disguise_*" />

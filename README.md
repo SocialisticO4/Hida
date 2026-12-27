@@ -1,266 +1,203 @@
 # Hida
 
----
+**A private vault for your photos, videos, audio and documents, hidden behind a calculator that really works.**
 
-Note from the developer 
-Since I have been working on this app for the past year, I have been using different LLM models. It could include Claude code or Cursor; it could include a n no of things. The thing is, I am not going to publish any more versions of it. There are going to be security updates and specific bug fixes if there is a specific demand to it.
-
-I will be also publishing the same app on Play Store, F-Droid, and other platforms wherever most people could access the app, specifically the application. In the upcoming days, if anyone is interested, now you put PR the repo and add features that will improve the experience for the specific app that is on specific devices. Else it could improve the support for different file systems, and also it could improve the security.
-
-As you know, there is no need for present security to be as secure as possible. I have ensured it in such a way that it is not capable of being cracked by bureaus or agencies, seems to me and the features I have been put through a lot of effort, and these are tested with a lot of problems and thoughts in my mind. A lot of time and energy has been taken to specifically design this thing in the way that no other app exists in the market.
-
-In this strength, I feel the demand for applications is increasing, but the pace of making those applications is falling down. So yea, there is a care for privacy...
-
----
-Hida is an Android-only media vault that hides photos, videos, audio, and documents behind a fully-functional calculator. Type the correct PIN, press `=`, and the vault opens. Type a different PIN and a harmless decoy vault opens instead. All encryption happens on-device in Kotlin — keys never cross the JS bridge, and no data ever leaves your phone.
-
-> Cream paper and ink. Hard borders. No cloud. No accounts.
+[Download the latest version](https://github.com/SocialisticO4/Hida/releases/latest) · Android 8.0 or newer · [Privacy policy](./PRIVACY.md) · [Apache License 2.0](./LICENSE)
 
 ---
 
-## Table of contents
+**Note from the developer**
 
-- [Why Hida](#why-hida)
+I have worked on this app for the past year with the help of different AI models and tools, Claude Code and Cursor among them, and many more. I don't plan to keep publishing new versions. There will be security updates, and bug fixes where there is a real need for them.
+
+I also want to bring the same app to the Play Store, F-Droid and other platforms, wherever most people can get it. If you are interested, pull requests are welcome: features that make Hida work better on particular devices, better support for different file systems, and anything that makes it more secure.
+
+Security today needs to be as strong as it can be. As far as I can tell, I have built Hida so that even well-equipped attackers, agencies included, cannot get in, as long as you use a strong passphrase (the limits are [below](#security-and-its-limits)). A lot of effort went into its features, they were tested with many problems in mind, and a lot of time and energy went into designing it so that no other app on the market is quite like it.
+
+I feel the need for apps like this is growing faster than they are being made. So yes, this one cares about privacy.
+
+---
+
+## What Hida is
+
+Hida opens as a calculator, and it is a real one: it adds and multiplies, does scientific maths, converts units and currencies, and keeps a history, so it holds up when someone else picks up your phone. Type your PIN and press `=`, and your vault opens instead. Type the decoy PIN and an empty vault opens, while yours stays locked.
+
+Inside the vault every file is encrypted on the phone. Files are moved in, not copied: the original is deleted once its encrypted copy has been checked. On your home screen, Hida can wear the name and icon of one of 28 other apps. It has no accounts, no ads and no tracking, and it goes online for one thing only, the calculator's currency rates, which you can switch off.
+
+Hida is written in Kotlin with Jetpack Compose, and its APK contains no native code.
+
+## Contents
+
+- [Install](#install)
 - [Features](#features)
-- [Documentation](#documentation)
-- [Project layout](#project-layout)
-- [Tech stack](#tech-stack)
-- [Security model](#security-model)
+- [Security and its limits](#security-and-its-limits)
+- [Building](#building)
 - [Contributing](#contributing)
-- [License](#license)
+- [Licence](#licence)
 
----
+## Install
 
-## Why Hida
+1. Download `Hida-v….apk` from the [releases page](https://github.com/SocialisticO4/Hida/releases/latest).
+2. Open it. Android asks once to allow your browser or file manager to install apps: allow it, go back and tap **Install**.
+3. Open Hida and choose a PIN of at least 6 digits, or a passphrase of 6 to 128 characters. **It cannot be reset: if you forget it, the files in the vault are lost.**
+4. To change Hida's name and icon on the home screen, open the vault and go to Settings → App icon.
 
-Most "vault" apps on Android are obvious: a padlock icon, an obvious name, an obvious entry screen. Anyone who borrows your phone for thirty seconds knows exactly what's inside. Hida flips the threat model — the entry point is a real calculator that real calculation works on. The vault only exists if you know the PIN, and even then there's a decoy vault for plausible deniability.
+### Opening the vault
 
-The cryptography is conservative on purpose: **ChaCha20-Poly1305** in 256 KB AEAD chunks, master key wrapped under the Android KeyStore, optional biometric unlock via `BiometricPrompt` with a `CryptoObject`. See [ENCRYPTION.md](./ENCRYPTION.md) for the full spec.
+- Type your PIN on the calculator and press `=`. Sums work as usual: only a plain number of 4 or more digits followed by `=` is checked as a PIN.
+- With a passphrase, Hida opens on its own passphrase screen instead of the calculator. With a PIN, Settings → Unlock screen also offers Hida's own number pad.
+- With Settings → Biometric unlock on, touch and hold `=` to use your fingerprint.
+- After three wrong tries in a row, Hida waits before it checks the next one: 5 seconds at first, doubling up to 5 minutes. The calculator does not show the wait, so until it is over even the right PIN does nothing.
 
----
+### Updating
+
+Install the new APK over the old one. **Never uninstall Hida: that deletes the vault and everything in it.**
+
+If you are coming from 2.0.0 or 1.0, read the [notes for 3.4.8](https://github.com/SocialisticO4/Hida/releases/tag/v3.4.8) first, and keep a copy of your files before you update.
+
+### Checking the download
+
+This is optional. Each release lists the SHA-256 of its APK. Every release since 2.0.0 is signed with the same key, whose certificate has this SHA-256:
+
+```
+28d5d7ce69f08b28759fe5c7e15db29fb58b97d847c185a7551cdd2edf10aa8d
+```
+
+To compare, run `apksigner verify --print-certs` on the APK (`apksigner` comes with the Android SDK build tools).
 
 ## Features
 
-### Security
+### Hidden in plain sight
 
-- **Calculator disguise** — fully functional scientific calculator at the lock screen
-- **Dual PIN** — real PIN unlocks the vault; decoy PIN opens an empty-looking decoy
-- **ChaCha20-Poly1305 AEAD** — 256 KB chunked streaming, 16-byte auth tag per chunk
-- **KeyStore-backed master key** — hardware-backed where the device supports it
-- **Optional biometric unlock** — `BiometricPrompt` + `CryptoObject` gates the key unwrap
-- **Brute-force lockout** — exponential backoff after consecutive failed attempts
-- **Auto-lock** — configurable session timeout when the app is backgrounded or idle
-- **`FLAG_SECURE`** — screenshots and screen recording return solid black
-- **28 launcher disguises** — the app icon can pose as Calculator (three variants), Weather, Notes, Clock, Music, Calendar, Mail, Browser, Camera, Maps, Phone, Contacts, Messages, Play Store, Drive, Files, Wallet, Banking, Shopping, Videos, Chat, Photos, Settings, News, Fitness, or Translate.
-- **No network permission** — Hida is fully offline; nothing leaves the device
+- **A calculator that really works**, modelled on Google's: basic and scientific keys, a converter for 15 kinds of units including currencies, history and memory. History and memory are kept in memory only, never written to storage.
+- **Decoy PIN** (at least 4 digits): it opens an empty vault, for when someone makes you unlock Hida. Your vault stays locked.
+- **28 app icons.** 26 copy the name and icon of a well-known app, such as Google's Calculator, Clock or Photos, or Gmail, Chrome, WhatsApp or YouTube. Two calculators are Hida's own. They follow themed icons on Android 13 and later, and a calculator icon, once chosen, also answers other apps' "open calculator" buttons. [See them all](#app-icons).
+- **Nothing in Recents.** The recent apps screen never shows what is in the vault, and the name and icon it shows follow the one you chose. Settings → Hide from recent apps takes Hida off that screen altogether.
+- **The fingerprint prompt** shows the name of the app Hida poses as, never "Hida".
 
-### Media
+### Protection
 
-- **Photos** — full resolution with encrypted thumbnails
-- **Videos** — instant streaming playback; no full-file decrypt wait
-- **Audio** — play / pause / seek / skip ±10s
-- **Documents** — inline viewer for plain text, system-intent export for PDFs/DOCX
-- **Motion photos** — Samsung and Google motion-photo containers supported
-- **Large files** — streaming encryption handles 4K HDR videos and multi-hour audio
+- **Encryption:** ChaCha20-Poly1305 in 256 KiB chunks, under one random 256-bit key for the vault. That key is stored only in wrapped form: under your PIN or passphrase, stretched with Argon2id and a key held in the phone's secure hardware, and, if you turn it on, under a key that only your fingerprint, or another strong biometric, can unlock. The details are in [ENCRYPTION.md](./ENCRYPTION.md).
+- **Nothing decrypted on storage.** Photos, videos, audio, PDFs and text are decrypted in memory as you view them, and thumbnails are encrypted too.
+- **Waits after wrong tries** that restarting the phone or changing its clock cannot skip.
+- **Erase after wrong tries** (off unless you turn it on): after 5, 10 or 20 wrong tries in a row, every file in the vault is deleted. On the calculator, a plain number of 4 or more digits followed by `=` counts as a try, so anyone who does that often enough erases the vault.
+- **Auto-lock** after 30 seconds to 10 minutes without use (1 minute to begin with; watching or listening counts as use), or as soon as the screen goes off.
+- **Block screenshots** (on unless you turn it off): screenshots, screen recordings and casting show black.
+- **No overlays:** other apps cannot draw over Hida while it is open (Android 12 and later).
+- **No backups:** Android's cloud backup and phone-to-phone transfer leave Hida's data out.
+- **No Google Play services needed**, no native code, and hardware memory tagging on phones that offer it.
 
-### Design
+### Your files
 
-- **Neobrutalist "cream paper & ink"** — see [DESIGN.md](./DESIGN.md)
-- **Light, Dark, and System** themes — persisted natively so there's no flash on launch
-- **Hard offset shadows, square corners, 2 px ink borders** everywhere
-- **Bricolage Grotesque / Space Grotesk / JetBrains Mono** typography
-- **Native Jetpack Compose calculator** + NativeWind-styled React Native for the vault
+- **Moved, not copied.** A file you add is deleted from the phone's storage once Hida has read back its encrypted copy and found it identical. A file that is already in the vault is not added twice. Moving a file out puts it back in its folder, where Android allows that, with its name, date and location. If Android does not let Hida delete an original, for example a file from a cloud drive, Hida tells you, and the original stays where it was.
+- **No storage permission.** Hida sees only the files you pick in Android's file picker.
+- **Gallery, Audio and Document** sections, with folders and search.
+- **Viewers** for photos and SVG images (motion photos play while you hold them), video, audio, PDF and text. Searching inside a PDF and opening password-protected PDFs need Android 15 or later. Any other file opens in an app you choose.
+- **Large files:** moving 4.3 GB in and out has been tested.
 
----
+### Look
 
-## Documentation
+Material 3 Expressive, with the colours of your wallpaper (Android 12 and later) or a colour you pick; light, dark or following the system; pure black, which is on to begin with; and a glass bottom bar.
 
-| Doc                                  | What's in it                                                                                            |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| [README.md](./README.md)             | This file — overview, features, layout, tech stack, security summary.                                   |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | How the RN + Kotlin native module fit together; calculator-to-vault flow; screen routing; theme system. |
-| [ENCRYPTION.md](./ENCRYPTION.md)     | Chunked ChaCha20-Poly1305 format, master-key wrapping, KeyStore, threat model, what's *not* protected.  |
-| [DESIGN.md](./DESIGN.md)             | Neobrutalist design system — tokens, components, motion, typography.                                    |
-| [LICENSE](./LICENSE)                 | Apache 2.0.                                                                                             |
+### Privacy
 
----
+No accounts, ads, analytics or crash reporting. The only thing Hida downloads is a public list of currency rates, the same for everyone, when you open Currency in the calculator. Settings → Internet turns that off, and Currency then uses the last list saved, or the one built into the app. The details are in the [privacy policy](./PRIVACY.md).
 
-## Project layout
+"Privacy Policy" and "Help" in the calculator's menu open Google's pages, so that the calculator looks like Google's own. They are not Hida's policy.
 
-The exact tree of what's in this repository:
+### App icons
+
+<details>
+<summary>All 28, by the name they show on the home screen</summary>
+
+- **Hida's own:** Calculator (in Material You colours) and Calc.
+- **Copies of Google apps:** Calculator, Calendar, Camera, Chrome, Clock, Contacts, Drive, Files, Gmail, Google Fit, Google News, Google Pay, Google Translate, Keep Notes, Maps, Messages, Phone, Photos, Play Store, Settings, Weather, YouTube and YT Music.
+- **Copies of other apps:** Amazon, PayPal and WhatsApp.
+
+Hida's own padlock icon is the default.
+
+</details>
+
+## Security and its limits
+
+Hida protects the files on your phone's storage from someone who has the phone but not your PIN or passphrase. Here is what it cannot do:
+
+- **An open vault is open.** While Hida is unlocked, anyone holding the phone can look through it. Keep auto-lock short.
+- **A short PIN can be guessed by a determined attacker.** Someone who can run code on your phone as Hida, with root access or an exploit as forensic tools do, can try every 6-digit PIN in a few days. Against that, only a long passphrase holds.
+- **Hida's presence is not hidden.** The icon can say "Weather", but the package name `app.hida.vault` is visible to anyone who looks at the installed apps.
+- **Copies outside the vault are outside Hida's control:** a file opened in another app, text you copy, a file you move out. When you move a file in, its old data can stay recoverable on the phone's storage until it is overwritten, and other apps may have kept their own copies or thumbnails.
+- **The decoy fools a casual look, not an expert.** Someone with full access to the phone can find out that a decoy PIN exists.
+
+The full threat model is in [ENCRYPTION.md](./ENCRYPTION.md#threat-model).
+
+## Building
+
+You need a JDK (17 or newer) to start Gradle, and the Android SDK with the Android 17 platform (API 37.2). Gradle fetches everything else, including the JDK the build runs on.
+
+```sh
+cd hida-android
+chmod +x gradlew                        # once, on macOS and Linux
+./gradlew :app:compileReleaseKotlin     # quick check
+./gradlew :app:testDebugUnitTest        # unit tests on the JVM, no phone needed
+./gradlew :app:installDebug             # "Hida debug" on a connected phone
+./gradlew :app:assembleRelease          # release APK
+```
+
+On Windows, use `gradlew.bat` in place of `./gradlew`.
+
+**Debug builds** are a separate app, "Hida debug" (`app.hida.vault.debug`), with storage of its own, so they can never replace or read a real vault. Block screenshots starts off there. To launch it from a computer: `adb shell am start -n app.hida.vault.debug/app.hida.vault.HidaDefaultAlias`.
+
+**Release builds** are signed with the key that `hida-android/key.properties` names (see `key.properties.example`); without that file, Gradle warns and signs with the debug key. Official releases are signed with the developer's own key, so an APK you build cannot update an installed official Hida, and uninstalling to switch would delete the vault. The build fails if the release APK would contain a native library.
+
+**Built with** Kotlin 2.5, Jetpack Compose (BOM 2026.12) with Material 3, Media3 ExoPlayer, Coil 3, AndroidSVG, MaterialKolor, AndroidX Biometric and Security Crypto, and Bouncy Castle (pure Java: Argon2id everywhere, ChaCha20-Poly1305 on Android 8). Gradle 9.9, Android Gradle Plugin 9.5, minimum SDK 26, target SDK 37.
+
+### Project layout
 
 ```
 Hida/
-├── README.md
-├── ARCHITECTURE.md
-├── ENCRYPTION.md
-├── DESIGN.md
-├── LICENSE
-└── hida-rn/
-    ├── app.json
-    ├── babel.config.js
-    ├── metro.config.js
-    ├── tailwind.config.js
-    ├── tsconfig.json
-    ├── global.css
-    ├── nativewind-env.d.ts
-    ├── package.json
-    ├── package-lock.json
-    ├── .npmrc
-    │
-    ├── app/                               # expo-router screens
-    │   ├── _layout.tsx                    # root stack + session/idle wiring
-    │   ├── index.tsx                      # routes to /welcome or /calculator
-    │   ├── welcome.tsx                    # first-run hero + PIN setup
-    │   ├── calculator.tsx                 # hosts <HidaCalculatorView>
-    │   ├── gallery.tsx                    # vault grid (Photos/Videos/Audio/Docs)
-    │   ├── image-viewer.tsx
-    │   ├── video-player.tsx
-    │   ├── audio-player.tsx
-    │   ├── doc-viewer.tsx
-    │   └── settings.tsx
-    │
-    ├── components/ui/                     # neo design primitives
-    │   ├── neo.tsx                        # NeoSurface, NeoButton, NeoToggle, etc.
-    │   ├── dialog.tsx
-    │   ├── info-sheet.tsx
-    │   └── PlainKeypad.tsx
-    │
-    ├── lib/
-    │   ├── theme.tsx                      # ThemeProvider, useTheme, palettes
-    │   ├── constants.ts
-    │   ├── soundEffects.ts
-    │   └── useGallerySelection.ts
-    │
-    ├── assets/
-    │   ├── icon.png                       # app icon
-    │   ├── adaptive-icon.png              # Android adaptive icon foreground
-    │   ├── favicon.png
-    │   ├── splash-icon.png                # cold-start splash glyph
-    │   ├── fonts/
-    │   │   ├── BricolageGrotesque.ttf
-    │   │   ├── SpaceGrotesk.ttf
-    │   │   ├── JetBrainsMono.ttf
-    │   │   ├── Geist-Regular.ttf
-    │   │   └── Geist-SemiBold.ttf
-    │   └── sounds/
-    │       ├── tap.wav
-    │       ├── unlock.wav
-    │       └── error.wav
-    │
-    ├── patches/                           # patch-package patches applied on `npm install`
-    │   └── expo-keep-awake+15.0.8.patch
-    │
-    ├── modules/hida-native/               # the single Expo native module (Kotlin)
-    │   ├── index.ts                       # public JS surface
-    │   ├── expo-module.config.json
-    │   └── android/
-    │       ├── build.gradle
-    │       └── src/main/
-    │           ├── AndroidManifest.xml
-    │           ├── res/font/              # bricolage / jetbrains_mono / space_grotesk TTFs
-    │           └── java/app/hida/vault/nativemodule/
-    │               ├── HidaNativeModule.kt     # Expo module registration
-    │               ├── CalculatorView.kt       # ExpoView host (Compose-aware)
-    │               ├── CalculatorScreen.kt     # Jetpack Compose calculator UI
-    │               ├── CalcEngine.kt           # calculator math
-    │               ├── CryptoManager.kt        # ChaCha20-Poly1305 chunked AEAD
-    │               ├── MediaRepository.kt      # encrypted file I/O
-    │               ├── PreferencesManager.kt   # EncryptedSharedPreferences wrapper
-    │               ├── BiometricCryptoStore.kt # biometric key wrap
-    │               ├── VaultBiometricHelper.kt # BiometricPrompt orchestration
-    │               ├── AndroidBiometricCompat.kt
-    │               ├── IconAliasSwitcher.kt        # launcher disguise toggling
-    │               ├── LauncherDisguiseBranding.kt # recents/task branding
-    │               ├── ScreenOffLockInstaller.kt   # ACTION_SCREEN_OFF receiver
-    │               └── MotionPhotoParser.kt
-    │
-    └── android/                           # generated Android project (expo prebuild output)
-        ├── build.gradle
-        ├── settings.gradle
-        ├── gradle.properties
-        ├── gradlew, gradlew.bat
-        ├── gradle/wrapper/
-        └── app/
-            ├── build.gradle
-            ├── proguard-rules.pro
-            ├── debug.keystore              # ships with default android/android creds
-            └── src/main/
-                ├── AndroidManifest.xml
-                ├── java/app/hida/vault/
-                │   ├── MainActivity.kt
-                │   └── MainApplication.kt
-                └── res/
-                    ├── values/                 # colors.xml, strings.xml, themes.xml
-                    ├── values-night/           # dark-theme color overrides
-                    ├── mipmap-*/               # adaptive launcher icons + 28 disguise icons
-                    ├── drawable/               # 28 adaptive-icon foreground XMLs + bitmaps
-                    ├── drawable-*/             # density-bucketed splash + legacy icons
-                    └── xml/                    # backup + extraction + file-provider rules
+├── README.md, PRIVACY.md, ARCHITECTURE.md, ENCRYPTION.md, DESIGN.md, LICENSE
+└── hida-android/                       the app
+    ├── gradle/libs.versions.toml       every dependency (pure Kotlin or Java only)
+    ├── key.properties.example          release signing template
+    ├── BRAND-ICON-SOURCES.md           where each real-app icon comes from
+    ├── tools/                          scripts that draw the launcher and app icons
+    └── app/
+        ├── build.gradle.kts            signing, R8, the no-native-code check
+        └── src/
+            ├── main/
+            │   ├── AndroidManifest.xml     the 29 launcher entries, hardening flags
+            │   ├── assets/                 licences, the built-in currency rates
+            │   ├── java/app/hida/vault/
+            │   │   ├── calculator/         the calculator and the converter
+            │   │   ├── core/               the vault: encryption, keys, storage, settings
+            │   │   ├── disguise/           app icon switching, Recents, lock when the screen goes off
+            │   │   └── ui/                 screens, navigation and auto-lock, theme
+            │   └── res/
+            ├── debug/                      the "Hida debug" name
+            └── test/                       unit tests on the JVM (Robolectric)
 ```
-
-The Java/Kotlin package is `app.hida.vault` (`applicationId` and `namespace` both). Details on every module live in [ARCHITECTURE.md](./ARCHITECTURE.md). Crypto details live in [ENCRYPTION.md](./ENCRYPTION.md).
-
----
-
-## Tech stack
-
-- **React Native 0.81** with the New Architecture (Fabric + TurboModules) enabled
-- **Expo 54** + **expo-router 6** (file-based routing)
-- **NativeWind** (Tailwind CSS for React Native) — token-driven theming
-- **Reanimated 4** + **react-native-gesture-handler** for motion and gestures
-- **@shopify/flash-list** for the gallery grid
-- **Lucide** icons in JS; vector launcher glyph in Android resources
-- **Kotlin** + **Jetpack Compose** for the native calculator UI
-- **`javax.crypto.Cipher`** with ChaCha20-Poly1305 in the native module
-- **Android KeyStore** for hardware-backed key wrapping
-- **`BiometricPrompt`** + **`CryptoObject`** for biometric-gated unlock
-
----
-
-## Security model
-
-- **What Hida protects:** confidentiality and integrity of media files on disk against an attacker who has the device but not the PIN or a valid biometric.
-- **What Hida does *not* protect:** a running, unlocked vault. If the device is unlocked and Hida is unlocked, an attacker with physical access can browse the vault like any other app. Set Auto-Lock short.
-- **What Hida does *not* hide:** the APK itself. The launcher alias may say "Weather" but the package id is still `app.hida.vault` and any user inspecting `pm list packages` sees it.
-- **No network permission.** The `AndroidManifest.xml` does not declare `INTERNET`. Hida cannot phone home — by design.
-
-Full threat model in [ENCRYPTION.md](./ENCRYPTION.md#threat-model).
-
----
 
 ## Contributing
 
-Hida is open to contributions under the Apache 2.0 license. The project is small and opinionated — changes are easiest to land when they fit the existing patterns.
+Pull requests are welcome under the Apache License 2.0. The project is small and opinionated, so changes that fit its existing patterns are the easiest to take.
 
-**Where to start.** Open [ARCHITECTURE.md](./ARCHITECTURE.md) before touching the native module, the calculator, or the session/auto-lock flow — it documents lifecycle pitfalls that are easy to regress. For crypto changes, read [ENCRYPTION.md](./ENCRYPTION.md) — the on-disk chunk format is a hard invariant and there is no in-place migration path. For UI work, [DESIGN.md](./DESIGN.md) defines the neobrutalist tokens and the eight neo primitives in [`hida-rn/components/ui/neo.tsx`](./hida-rn/components/ui/neo.tsx).
+**Before you start**, read [ARCHITECTURE.md](./ARCHITECTURE.md) if you touch the unlock flow, auto-lock or the manifest, and [ENCRYPTION.md](./ENCRYPTION.md) if you touch anything that is stored: the on-disk format must keep opening existing vaults. [DESIGN.md](./DESIGN.md) describes the look.
 
-**Ways to help.**
+**Bug reports:** open an issue with the phone model, the Android version and the steps that lead to the problem. For a crash, an `adb logcat` excerpt helps. Issues are public, so never post anything from your vault, your PIN or other private details. If you have found a security problem, open an issue that says so without the details, and wait for a private way to share them.
 
-- **Bug reports.** Open a GitHub issue with the device model, Android version, repro steps, and an `adb logcat` snippet filtered on `HidaCalcView:V ReactNativeJS:V AndroidRuntime:E *:S`. Note that `FLAG_SECURE` makes `adb screencap` return solid black — phone photos beat screenshots.
-- **New launcher disguises.** Add a `.<Name>Alias` entry to the manifest, drop a 432×432 adaptive icon foreground at `mipmap-anydpi-v26/ic_disguise_<name>.xml`, and add the alias name to `LAUNCHER_ALIASES` in [`IconAliasSwitcher.kt`](./hida-rn/modules/hida-native/android/src/main/java/app/hida/vault/nativemodule/IconAliasSwitcher.kt).
-- **Document viewers.** The current `doc-viewer.tsx` handles plain text inline and delegates everything else via system intent. Inline support for PDF / DOCX / EPUB would be welcome — but must not introduce a network dependency.
-- **Translations.** Strings are in [`android/app/src/main/res/values/strings.xml`](./hida-rn/android/app/src/main/res/values/strings.xml) and inline in JS. There's no `values-<locale>/` infrastructure yet — adding one is a contribution by itself.
-- **Performance.** The gallery uses FlashList. Large vaults (10k+ items) have not been profiled. PRs with measurements welcome.
+**Areas that would help:** support for particular phones, more file types in the viewers (without the network or native code), translations (the app is in English only for now), and speed with very large vaults, which has not been measured.
 
-**Pull request expectations.**
+**Pull requests should:**
 
-- **One concern per PR.** A neo-component refactor doesn't share a PR with a crypto change. Reviewers should be able to reason about one boundary at a time.
-- **Match existing style.** TypeScript strict, no `any` on the JS API surface; Kotlin idiomatic, no Java-style getters. NativeWind classes preferred over inline `style` for static values.
-- **Don't break the AEAD format.** `CHUNK_SIZE`, `NONCE_SIZE`, `AUTH_TAG_SIZE`, the header layout — any of these changing silently corrupts every existing vault. If a format change is genuinely needed, it needs a migration path and a migration PR.
-- **Tests.** Unit tests for `CalcEngine.kt` and `CryptoManager.kt` are welcome. JS-side: typecheck must pass (`npx tsc --noEmit`).
-- **Privacy-respecting commits.** Don't add analytics, crash reporting, or any code that performs network I/O. The `INTERNET` permission is deliberately absent from the manifest — keep it that way.
+- keep to one concern each;
+- pass `:app:compileReleaseKotlin` and `:app:testDebugUnitTest`;
+- keep existing vaults opening: any change to the stored format needs a migration;
+- add no native code, no network use beyond the currency rates, and no analytics, telemetry, ads, accounts or cloud features.
 
-**Things that will be rejected.**
+**Adding an app icon:** an `activity-alias` in `AndroidManifest.xml`; an adaptive icon `res/mipmap-anydpi-v26/ic_disguise_<name>.xml`, with its tile colour in `res/values/disguise_icon_colors.xml` and a one-colour glyph `res/drawable/ic_<name>_launcher_adaptive_fg.xml` for the foreground and the themed layer; and the alias in `LAUNCHER_ALIASES` in [`IconAliasSwitcher.kt`](./hida-android/app/src/main/java/app/hida/vault/disguise/IconAliasSwitcher.kt) and in [`LauncherDisguiseBranding.kt`](./hida-android/app/src/main/java/app/hida/vault/disguise/LauncherDisguiseBranding.kt).
 
-- iOS scaffolding — Hida is Android-only by design.
-- Cloud backup, sync, or any account system.
-- "Improvements" to the design tokens without a corresponding update to [DESIGN.md](./DESIGN.md).
-- Edits to `CalculatorView.kt` that remove the `setViewTreeLifecycleOwner` / `setViewTreeSavedStateRegistryOwner` calls — see *Native lifecycle pitfalls* in [ARCHITECTURE.md](./ARCHITECTURE.md).
-- Tracking, telemetry, ads, or any third-party SDK that opens an outbound connection.
+## Licence
 
----
+Hida is under the [Apache License 2.0](./LICENSE). The licences of everything built into it are in [open_source_licenses.txt](./hida-android/app/src/main/assets/open_source_licenses.txt), and in the app under Settings → About → Licences.
 
-## License
-
-[Apache License 2.0](./LICENSE). See the LICENSE file for the full text.
+The names and icons of the real apps among Hida's app icons are trademarks and artwork of their owners. They are not covered by Hida's licence. [BRAND-ICON-SOURCES.md](./hida-android/BRAND-ICON-SOURCES.md) lists where each one comes from and how to build Hida without them. Hida is not affiliated with, sponsored by or endorsed by any of these companies. Because of these icons, app stores and F-Droid may refuse Hida or ask for changes, so for now it is published only here.

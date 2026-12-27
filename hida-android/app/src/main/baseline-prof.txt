@@ -1,0 +1,18 @@
+# What a cold start and the calculator run, compiled when the app is installed or soon after, not
+# while it is first used. Compose and the other libraries bring profiles of their own.
+HSPLapp/hida/vault/HidaApplication;->**(**)**
+HSPLapp/hida/vault/HidaApplication$**;->**(**)**
+HSPLapp/hida/vault/MainActivity;->**(**)**
+HSPLapp/hida/vault/MainActivity$**;->**(**)**
+HSPLapp/hida/vault/calculator/**;->**(**)**
+HSPLapp/hida/vault/core/PreferencesManager;->**(**)**
+HSPLapp/hida/vault/core/PreferencesManager$**;->**(**)**
+HSPLapp/hida/vault/core/Vault;->**(**)**
+HSPLapp/hida/vault/core/Vault$**;->**(**)**
+HSPLapp/hida/vault/ui/HidaRoot**;->**(**)**
+HSPLapp/hida/vault/ui/components/HidaIcons**;->**(**)**
+HSPLapp/hida/vault/ui/components/Icons**;->**(**)**
+HSPLapp/hida/vault/ui/screens/unlock/**;->**(**)**
+HSPLapp/hida/vault/ui/theme/**;->**(**)**
+Lapp/hida/vault/calculator/**;
+Lapp/hida/vault/ui/theme/**;

@@ -1,0 +1,14 @@
+# Release signing for Hida. Copy this file to key.properties (same folder, hida-android/)
+# and fill it in. key.properties and the keystore are git-ignored; never commit them.
+#
+# The keystore MUST be the one that signed v2.0.0 (hida-release.jks). Any other key,
+# the debug key included, cannot install over the installed app, and reinstalling
+# deletes the user's vault. Its certificate SHA-256 is:
+#   28d5d7ce69f08b28759fe5c7e15db29fb58b97d847c185a7551cdd2edf10aa8d
+# Check every release APK with: apksigner verify --print-certs app-release.apk
+#
+# storeFile is relative to hida-android/ (or an absolute path with forward slashes).
+storeFile=.signing/hida-release.jks
+storePassword=
+keyAlias=
+keyPassword=
