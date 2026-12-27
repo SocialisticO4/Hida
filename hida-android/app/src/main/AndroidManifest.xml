@@ -25,6 +25,15 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove"/>
   <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove"/>
 
+  <!-- Lets Hida see the phone's gallery apps, to offer them for choosing photos and videos
+       (ui/screens/gallery/PickFrom.kt), and no other app. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.PICK"/>
+      <data android:mimeType="image/*"/>
+    </intent>
+  </queries>
+
   <!--
     allowBackup=false + backup / data extraction rules: no cloud backup, no adb backup, and on
       Android 12+ no device-to-device transfer of any app file (allowBackup alone does not stop

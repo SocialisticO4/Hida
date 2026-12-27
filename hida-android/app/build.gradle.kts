@@ -28,8 +28,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // Only ever goes up. v2.0.0 = 2, the React Native 2.2.0 = 4.
-        versionCode = 12
-        versionName = "3.4.8"
+        versionCode = 13
+        versionName = "3.6.4"
         buildConfigField("boolean", "SPEED_CHECK", "false")
     }
 

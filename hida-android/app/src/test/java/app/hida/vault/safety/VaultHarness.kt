@@ -431,6 +431,11 @@ internal class FakeOutside : ContentProvider() {
                 ?.let { (_, place) -> MatrixCursor(projection).apply { addRow(arrayOf(place.first, place.second)) } }
         projection?.contentEquals(arrayOf(MediaStore.MediaColumns.DATA)) == true && dataFile != null ->
             MatrixCursor(projection).apply { addRow(arrayOf(dataFile!!.path)) }
+        // An item of the media library, looked at after the user let Hida change it.
+        projection == null -> rows.firstOrNull { it.uri == uri && !it.deleted }?.let { row ->
+            MatrixCursor(arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.DATE_MODIFIED))
+                .apply { addRow(arrayOf<Any?>(row.name, row.content.size(), 1_700_000_000L)) }
+        }
         else -> null
     }
     override fun getType(uri: Uri): String? = null

@@ -556,7 +556,9 @@ class Vault private constructor(private val app: Context) {
      * [importMedia], then deletes the source: a move, not a copy. The source goes only after the
      * vault's copy is on storage and was read back and compared, so a crash, a full disk or a
      * refused delete leaves the file in both places, never in neither. Needs a [uri] from
-     * `ACTION_OPEN_DOCUMENT`, whose grant includes deleting that one file; Android asks nothing.
+     * `ACTION_OPEN_DOCUMENT`, whose grant includes deleting that one file; Android asks nothing. Or a
+     * [phoneItem] that the user let Hida change (`MediaStore.createWriteRequest`). Any other one is
+     * copied and its original stays.
      *
      * Fails with [LocationHiddenException], and nothing is touched, when Android may be keeping the
      * place a photo or video was taken from Hida; ACCESS_MEDIA_LOCATION is what helps then.
@@ -569,6 +571,9 @@ class Vault private constructor(private val app: Context) {
             MovedIn(describe(imported.file, membership()), imported.alreadyThere, removed)
         }
     }
+
+    /** What a gallery app handed over as [uri], as the media library's own item; null if it isn't on this phone. */
+    fun phoneItem(uri: Uri): Uri? = Originals.libraryItem(uri)
 
     /** Folder of each file; empty when it can't be read (the vault locked a moment ago). */
     private suspend fun membership(): Map<String, String> =

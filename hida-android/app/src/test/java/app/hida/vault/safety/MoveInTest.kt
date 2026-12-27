@@ -284,6 +284,35 @@ class MoveInTest {
     }
 
     @Test
+    fun a_photo_picked_in_a_gallery_app_is_moved_like_any_other() {
+        moveOut(moveIn(source.addOnPhone(camera, content).first).file.path)
+        val row = outside.visible.last()
+        val moved = moveIn(row.uri)
+        assertTrue(moved.originalRemoved)
+        assertTrue(row.deleted)
+        assertEquals("IMG_1.jpg", moved.file.originalName)
+        assertBytes("in the vault", content, h.plaintext(moved.file.path))
+    }
+
+    @Test
+    fun only_what_is_on_the_phone_counts_as_the_librarys_own() {
+        fun item(uri: String) = h.vault.phoneItem(Uri.parse(uri))?.toString()
+        val photos = "content://com.google.android.apps.photos.contentprovider/-1/1/"
+        assertEquals("content://media/external/images/media/12", item("content://media/external/images/media/12"))
+        assertEquals("content://media/1a2b-3c4d/video/media/7", item("content://media/1a2b-3c4d/video/media/7?a=b"))
+        assertEquals("content://media/external/images/media/12", item(photos + "content%3A%2F%2Fmedia%2Fexternal%2Fimages%2Fmedia%2F12/ORIGINAL/NONE/image%2Fjpeg/99"))
+        for (other in listOf(
+            photos + "mediakey%3A%2Flocal%253Aabc/ORIGINAL/NONE/99",
+            // Only Google Photos is known to wrap an address; from another app it is just a name.
+            "content://some.gallery/content%3A%2F%2Fmedia%2Fexternal%2Fimages%2Fmedia%2F12",
+            "content://media/picker/0/com.android.providers.media.photopicker/media/12",
+            "content://media/external/file/12",
+            "content://media/external/images/media",
+            "file:///storage/emulated/0/DCIM/a.jpg",
+        )) assertNull(other, item(other))
+    }
+
+    @Test
     fun the_folder_is_known_however_the_file_was_picked() {
         val image = source.addOnPhone("image:41", content, "a.jpg", FakeSource.MEDIA).first
         outside.index[image] = MediaStore.VOLUME_EXTERNAL_PRIMARY to "Pictures/Screenshots/"

@@ -3,6 +3,7 @@ package app.hida.vault.ui.screens.gallery
 import app.hida.vault.ui.theme.tabularDigits
 import app.hida.vault.ui.components.IconAction
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -233,7 +235,8 @@ internal fun SheetGroup(modifier: Modifier = Modifier, title: String? = null, co
 
 /**
  * One row of a [SheetGroup]: the symbol in the accent, a label and an optional second line. A row
- * that is one of a choice passes [selected]: the chosen one fills and rounds off, with a tick.
+ * that is one of a choice passes [selected]: the chosen one fills and rounds off, with a tick. An
+ * app's own icon goes in as [picture], in place of the symbol.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -245,6 +248,7 @@ internal fun SheetRow(
     destructive: Boolean = false,
     selected: Boolean? = null,
     enabled: Boolean = true,
+    picture: ImageBitmap? = null,
 ) {
     val haptics = rememberHaptics()
     val scheme = MaterialTheme.colorScheme
@@ -256,7 +260,10 @@ internal fun SheetRow(
     }
     val shapes = ListItemDefaults.shapes(shape = SheetRowCorner, selectedShape = SheetGroupCorner, pressedShape = SheetGroupCorner)
     val colors = ListItemDefaults.segmentedColors(containerColor = fill, disabledContainerColor = fill)
-    val leading: @Composable () -> Unit = { RowIcon(icon, if (enabled) accent else scheme.onSurface.copy(alpha = 0.38f)) }
+    val leading: @Composable () -> Unit = {
+        if (picture != null) Image(picture, contentDescription = null, modifier = Modifier.size(40.dp).padding(4.dp))
+        else RowIcon(icon, if (enabled) accent else scheme.onSurface.copy(alpha = 0.38f))
+    }
     val supporting: (@Composable () -> Unit)? = body?.let { { Text(it) } }
     val title: @Composable () -> Unit = {
         Text(label, style = MaterialTheme.typography.bodyLarge, color = if (destructive && enabled) scheme.error else Color.Unspecified)

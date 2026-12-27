@@ -90,7 +90,8 @@ To compare, run `apksigner verify --print-certs` on the APK (`apksigner` comes w
 ### Your files
 
 - **Moved, not copied.** A file you add is deleted from the phone's storage once Hida has read back its encrypted copy and found it identical. A file that is already in the vault is not added twice. Moving a file out puts it back in its folder, where Android allows that, with its name, date and location. If Android does not let Hida delete an original, for example a file from a cloud drive, Hida tells you, and the original stays where it was.
-- **No storage permission.** Hida sees only the files you pick in Android's file picker.
+- **From any gallery app.** On Android 11 and later you can choose photos and videos in the gallery apps on your phone, such as Google Photos or Samsung Gallery, or in its folders. Android then asks whether Hida may change what you chose. A photo that is only online is copied, and the online one stays.
+- **No storage permission.** Hida sees only the files you pick, in Android's file picker or in a gallery app.
 - **Gallery, Audio and Document** sections, with folders and search.
 - **Viewers** for photos and SVG images (motion photos play while you hold them), video, audio, PDF and text. Searching inside a PDF and opening password-protected PDFs need Android 15 or later. Any other file opens in an app you choose.
 - **Large files:** moving 4.3 GB in and out has been tested.

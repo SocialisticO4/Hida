@@ -1,5 +1,6 @@
 package app.hida.vault.core
 
+import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -7,6 +8,7 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.annotation.RequiresApi
+import androidx.core.net.toUri
 import java.nio.file.Files
 import java.nio.file.Paths
 
@@ -71,9 +73,10 @@ internal data class FileOrigin(
 }
 
 /**
- * The files outside the vault that the user picked in the system's file picker: what Android says
- * about one, and deleting it once the vault holds it. The picker's grant covers both, for that
- * file only, so Hida needs no storage permission and Android asks nothing more.
+ * The files outside the vault that the user picked: what Android says about one, and deleting it once
+ * the vault holds it. The system file picker's grant covers both, for that file only, so Hida needs no
+ * storage permission and Android asks nothing more. For what was picked in a gallery app the grant
+ * comes from the user's answer to `MediaStore.createWriteRequest`, on the [libraryItem].
  */
 internal class Originals(private val context: Context) {
 
@@ -93,8 +96,10 @@ internal class Originals(private val context: Context) {
         Seen(
             name = column(OpenableColumns.DISPLAY_NAME)?.let(row::getString)?.trim()?.ifEmpty { null },
             size = column(OpenableColumns.SIZE)?.let(row::getLong) ?: -1L,
-            modified = column(DocumentsContract.Document.COLUMN_LAST_MODIFIED)?.let(row::getLong)?.takeIf { it > 0 },
-            canDelete = column(DocumentsContract.Document.COLUMN_FLAGS)
+            modified = (column(DocumentsContract.Document.COLUMN_LAST_MODIFIED)?.let(row::getLong)
+                // The media library counts in seconds.
+                ?: column(MediaStore.MediaColumns.DATE_MODIFIED)?.let { row.getLong(it) * 1000 })?.takeIf { it > 0 },
+            canDelete = uri.authority == MediaStore.AUTHORITY || column(DocumentsContract.Document.COLUMN_FLAGS)
                 ?.let { row.getInt(it) and DocumentsContract.Document.FLAG_SUPPORTS_DELETE != 0 } ?: false,
         )
     }
@@ -108,8 +113,11 @@ internal class Originals(private val context: Context) {
     /** The media library knows the folder of any file on the phone; the picker's grant carries over to it. */
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun fromMediaLibrary(uri: Uri): Pair<String, String>? {
-        if (uri.authority != STORAGE && uri.authority != MEDIA) return null
-        val item = MediaStore.getMediaUri(context, uri) ?: return null
+        val item = when (uri.authority) {
+            MediaStore.AUTHORITY -> uri
+            STORAGE, MEDIA -> MediaStore.getMediaUri(context, uri) ?: return null
+            else -> return null
+        }
         val columns = arrayOf(MediaStore.MediaColumns.VOLUME_NAME, MediaStore.MediaColumns.RELATIVE_PATH)
         return context.contentResolver.query(item, columns, null, null, null)?.use { row ->
             if (!row.moveToFirst()) return null
@@ -153,7 +161,7 @@ internal class Originals(private val context: Context) {
      * the original is never deleted.
      */
     fun isBlankItself(uri: Uri, seesLocations: Boolean): Boolean = when (uri.authority) {
-        STORAGE, MEDIA -> seesLocations
+        STORAGE, MEDIA, MediaStore.AUTHORITY -> seesLocations
         DOWNLOADS -> false
         else -> true
     }
@@ -172,7 +180,9 @@ internal class Originals(private val context: Context) {
             val now = look(uri) ?: return false
             if (!now.canDelete || now.modified != before.modified) return false
             if (now.size != read) return false
-            DocumentsContract.deleteDocument(context.contentResolver, uri) && isGone(uri)
+            val deleted = if (uri.authority == MediaStore.AUTHORITY) context.contentResolver.delete(uri, null, null) == 1
+            else DocumentsContract.deleteDocument(context.contentResolver, uri)
+            deleted && isGone(uri)
         } catch (_: Exception) {
             false
         }
@@ -181,10 +191,29 @@ internal class Originals(private val context: Context) {
     /** The grant ends with the file, so being refused is as good an answer as finding nothing. */
     private fun isGone(uri: Uri): Boolean = runCatching { look(uri) }.getOrNull() == null
 
-    private companion object {
-        const val STORAGE = "com.android.externalstorage.documents"
-        const val MEDIA = "com.android.providers.media.documents"
-        const val DOWNLOADS = "com.android.providers.downloads.documents"
-        val ON_THIS_PHONE = setOf(STORAGE, MEDIA, DOWNLOADS)
+    companion object {
+        /**
+         * The media library's item behind [uri], a picture or video that a gallery app handed over: most
+         * give that very address, Google Photos wraps it in one of its own. Null for anything else, such
+         * as a photo that is only online.
+         */
+        fun libraryItem(uri: Uri): Uri? {
+            val item = if (uri.authority == GOOGLE_PHOTOS) uri.pathSegments.firstOrNull { it.startsWith("content://${MediaStore.AUTHORITY}/") }?.toUri() else uri
+            if (item?.scheme != "content" || item.authority != MediaStore.AUTHORITY) return null
+            val parts = item.pathSegments
+            if (parts.size != 4 || parts[2] != "media") return null
+            val id = parts[3].toLongOrNull() ?: return null
+            return when (parts[1]) {
+                "images" -> ContentUris.withAppendedId(MediaStore.Images.Media.getContentUri(parts[0]), id)
+                "video" -> ContentUris.withAppendedId(MediaStore.Video.Media.getContentUri(parts[0]), id)
+                else -> null
+            }
+        }
+
+        private const val GOOGLE_PHOTOS = "com.google.android.apps.photos.contentprovider"
+        private const val STORAGE = "com.android.externalstorage.documents"
+        private const val MEDIA = "com.android.providers.media.documents"
+        private const val DOWNLOADS = "com.android.providers.downloads.documents"
+        private val ON_THIS_PHONE = setOf(STORAGE, MEDIA, DOWNLOADS, MediaStore.AUTHORITY)
     }
 }

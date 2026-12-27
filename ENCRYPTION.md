@@ -1,6 +1,6 @@
 # Encryption — Hida
 
-This document is the reference for how Hida encrypts media on disk, how it derives and stores its keys, which attackers each measure is aimed at, and what is still not covered. It describes the native Kotlin app in `hida-android/` (version 3.4.8). The code is the truth; when this file and the code disagree, fix this file.
+This document is the reference for how Hida encrypts media on disk, how it derives and stores its keys, which attackers each measure is aimed at, and what is still not covered. It describes the native Kotlin app in `hida-android/` (version 3.6.4). The code is the truth; when this file and the code disagree, fix this file.
 
 For the project overview and build instructions, see [README.md](./README.md). For where the crypto sits in the app, see [ARCHITECTURE.md](./ARCHITECTURE.md).
 

@@ -8,7 +8,9 @@ Last updated: 27 December 2026. This policy covers the Android app Hida (package
 
 Files you move into the vault are encrypted and kept in Hida's own storage on your phone. Hida never uploads them, and they are left out of Android's cloud backup and of phone-to-phone transfer.
 
-Hida has no storage permission: it sees only the files you pick in Android's file picker.
+Hida has no storage permission: it sees only the files you pick, in Android's file picker or, from version 3.6.4, in a gallery app. To offer your gallery apps, Hida looks up which ones are on your phone; that list stays on the phone and is not kept.
+
+Moving a photo into the vault removes it from your phone, not from the internet: if Google Photos or another service has backed it up, that copy stays in your account until you delete it there.
 
 Something from the vault leaves Hida only when you do one of these:
 

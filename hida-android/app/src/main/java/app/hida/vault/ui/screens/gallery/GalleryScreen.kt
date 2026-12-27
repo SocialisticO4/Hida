@@ -6,9 +6,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -68,6 +73,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -106,8 +112,10 @@ import app.hida.vault.ui.nav.inVault
 import app.hida.vault.ui.screens.viewer.PhotoViewer
 import app.hida.vault.ui.theme.rememberHaptics
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What the gallery is asking the user, one thing at a time. */
 private sealed interface Ask {
@@ -117,6 +125,8 @@ private sealed interface Ask {
     class DeleteFolder(val folder: VaultFolder) : Ask
     class FolderOptions(val folder: VaultFolder) : Ask
     class RenameFile(val file: MediaFile) : Ask
+    /** Which app to choose photos and videos in. */
+    class PickFrom(val apps: List<GalleryApp>) : Ask
     data object MoveTo : Ask
     data object MoveOut : Ask
     data object Sort : Ask
@@ -136,6 +146,7 @@ fun GalleryScreen() {
     val ui = app.gallery
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val configuration = LocalConfiguration.current
 
     var selection by remember { mutableStateOf(emptySet<String>()) }
@@ -272,17 +283,47 @@ fun GalleryScreen() {
         app.importInto(uris, tab, folderId)
     }
 
-    // The system's file picker for photos too: it lets Hida delete the one file that was picked, which
-    // makes this a move without a storage permission or a prompt. Android's photo picker gives
-    // read-only copies, without their names.
-    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), ::importAll)
+    // The system's file picker lets Hida delete the one file that was picked, which makes this a move
+    // without a storage permission or a prompt. A gallery app only lets Hida read, so Android asks the
+    // user about the move. Android's photo picker gives read-only copies, without their names.
+    val pickFiles = remember { PickFiles() }
+    val filePicker = rememberLauncherForActivityResult(pickFiles) { uris ->
+        uris.lastOrNull()?.let(::folderOf)?.let { ui.pickedIn = it }
+        importAll(uris)
+    }
+    var toMove by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    val movePermission = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { answer ->
+        val uris = toMove
+        toMove = emptyList()
+        if (answer.resultCode != Activity.RESULT_OK) app.toaster.show("Nothing was moved")
+        importAll(if (answer.resultCode == Activity.RESULT_OK) uris else emptyList())
+    }
+    val galleryPicker = rememberLauncherForActivityResult(PickInGallery()) { uris ->
+        val items = uris.map { app.vault.phoneItem(it) ?: it }.distinct()
+        val onPhone = items.filter { app.vault.phoneItem(it) != null }
+        if (onPhone.isEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            importAll(items)
+        } else {
+            app.touch()
+            toMove = items
+            movePermission.launch(IntentSenderRequest.Builder(moveRequest(context, onPhone)).build())
+        }
+    }
     MoveOutFolderPicker()
     LocationPermission()
 
     fun pick(vararg types: String) {
         fabOpen = false
-        app.pickerOpen = true
-        filePicker.launch(arrayOf(*types))
+        pickFiles.start = ui.pickedIn
+        app.openPicker(filePicker, arrayOf(*types))
+    }
+
+    fun pickPhotos() {
+        fabOpen = false
+        scope.launch {
+            val apps = withContext(Dispatchers.IO) { runCatching { galleryApps(context) }.getOrDefault(emptyList()) }
+            if (apps.isEmpty()) pick("image/*", "video/*") else ask = Ask.PickFrom(apps)
+        }
     }
 
     fun deleteSelected() {
@@ -630,7 +671,7 @@ fun GalleryScreen() {
                         },
                         tab = tab,
                         inFolder = folder != null,
-                        onPhotos = { pick("image/*", "video/*") },
+                        onPhotos = ::pickPhotos,
                         onAudio = { pick("audio/*", "application/ogg") },
                         onFiles = { pick("*/*") },
                         onNewFolder = {
@@ -783,6 +824,18 @@ fun GalleryScreen() {
                 }
             },
         )
+        is Ask.PickFrom -> PickFromSheet(
+            apps = asked.apps,
+            onApp = {
+                ask = null
+                app.openPicker(galleryPicker, it.component)
+            },
+            onFiles = {
+                ask = null
+                pick("image/*", "video/*")
+            },
+            onDismiss = { ask = null },
+        )
         Ask.MoveTo -> {
             val inFolders = remember(selection, ordered) { ordered.any { it.path in selection && it.folderId in known } }
             FolderPickerSheet(
@@ -928,6 +981,17 @@ private fun AddMenu(
             FloatingActionButtonMenuItem(onClick = onNewFolder, text = { Text("New folder") }, icon = { Icon(MediaIcons.CreateNewFolder, null) })
         }
     }
+}
+
+/** Opens [picker] and holds the auto-lock meanwhile. False, and says so, when no app on the phone can do it. */
+private fun <I> AppState.openPicker(picker: ActivityResultLauncher<I>, input: I): Boolean = try {
+    pickerOpen = true
+    picker.launch(input)
+    true
+} catch (_: ActivityNotFoundException) {
+    pickerOpen = false
+    toaster.show("This phone has no app for choosing files")
+    false
 }
 
 // ───────────────────────── Library jobs ─────────────────────────
@@ -1084,8 +1148,7 @@ internal fun MoveOutFolderPicker() {
         if (waiting == null) return@LaunchedEffect
         ui.moveOutWaiting = null
         asking = waiting
-        app.pickerOpen = true
-        picker.launch(null)
+        if (!app.openPicker(picker, null)) asking = emptyList()
     }
 }
 

@@ -206,6 +206,9 @@ class GalleryUiState(
     /** The folder picked for that, kept until the vault locks. */
     var moveOutTree: Uri? = null
 
+    /** The folder files were last picked in, where the file picker opens again until the vault locks. */
+    var pickedIn: Uri? = null
+
     /** Files left outside because Android hides their location from Hida, until the user has answered. */
     var locationHidden by mutableStateOf<LocationHidden?>(null)
 

@@ -253,7 +253,7 @@ internal class MediaRepository(
      * unless the file itself is like that.
      */
     suspend fun saveMediaFromUri(uri: Uri, leaving: (File) -> Boolean = { false }): Result<Imported> = withContext(Dispatchers.IO) {
-        // Only the system picker's content:// addresses and file:// are read.
+        // Only the content:// addresses of a picker or a gallery app and file:// are read.
         when (uri.scheme?.lowercase()) {
             "content", "file" -> {}
             else -> return@withContext Result.failure(
